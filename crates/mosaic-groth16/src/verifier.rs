@@ -305,6 +305,7 @@ where
 mod tests {
     use super::*;
     use crate::sizes::PROOF_LEN;
+    use mosaic_core::syscall::host::HostBackend;
 
     #[test]
     fn rejects_wrong_proof_length() {
@@ -478,6 +479,29 @@ mod tests {
                 "verdict byte 0x{verdict:02X} must reject; got {res:?}",
             );
         }
+    }
+
+    #[test]
+    fn audit_gate_rejects_an_out_of_range_a_without_panicking() {
+        let backend = HostBackend::new();
+        let g1 = placeholder_g1();
+        let g2 = placeholder_g2();
+        let mut a = placeholder_g1();
+        a[32..].fill(0xFF);
+        let be = verify_groth16_pairing_identity::<_, false>(
+            &backend, &a, &g2, &g1, &g1, &g1, &g2, &g2, &g2,
+        );
+        let le = verify_groth16_pairing_identity::<_, true>(
+            &backend, &a, &g2, &g1, &g1, &g1, &g2, &g2, &g2,
+        );
+        assert!(
+            matches!(be, Err(OnChainError::InvalidFieldEncoding)),
+            "{be:?}"
+        );
+        assert!(
+            matches!(le, Err(OnChainError::InvalidFieldEncoding)),
+            "{le:?}"
+        );
     }
 
     /// Backend that returns a wrong-length pairing payload (not 32

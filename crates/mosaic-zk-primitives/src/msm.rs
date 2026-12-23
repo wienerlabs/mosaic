@@ -406,7 +406,7 @@ pub const BN254_FQ_MODULUS_BE: [u8; 32] = [
     0x97, 0x81, 0x6a, 0x91, 0x68, 0x71, 0xca, 0x8d, 0x3c, 0x20, 0x8c, 0x16, 0xd8, 0x7c, 0xfd, 0x47,
 ];
 
-/// Negate a G1 point's y-coordinate: `(x, y) → (x, -y mod q)`.
+/// Negate a G1 point's y-coordinate: `(x, y) → (x, -y mod q)` for `y <= q`.
 ///
 /// `q = BN254 base field modulus`. Used in PLONK for building the E/F
 /// commitments in the KZG batched opening check and for the verifier's
@@ -430,8 +430,6 @@ pub fn negate_g1(point: &[u8; 64]) -> [u8; 64] {
         y_slice[i] = result;
         borrow_in = u8::from(b1) | u8::from(b2);
     }
-    // q > y by construction for any valid point, so borrow must be 0.
-    debug_assert_eq!(borrow_in, 0, "negate_g1 saw y > q");
     out
 }
 
@@ -907,6 +905,14 @@ mod tests {
             let p = g1_from_seed(seed);
             let twice = negate_g1(&negate_g1(&p));
             prop_assert_eq!(twice, p);
+        }
+
+        #[test]
+        fn prop_negate_g1_keeps_an_out_of_range_y_out_of_range(y in any::<[u8; 32]>()) {
+            prop_assume!(y > BN254_FQ_MODULUS_BE);
+            let mut point = [0u8; 64];
+            point[32..].copy_from_slice(&y);
+            prop_assert!(negate_g1(&point)[32..] > BN254_FQ_MODULUS_BE[..]);
         }
 
         /// `P + (-P) = identity (zero G1)` for any on-curve P.
