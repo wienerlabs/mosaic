@@ -49,6 +49,7 @@ mosaic-nova = { workspace = true, features = ["std"] }
 mosaic-stark = { workspace = true, features = ["std"] }
 solana-program-test = { workspace = true }
 solana-sdk = { workspace = true }
+solana-sdk-ids = { workspace = true }
 borsh = { workspace = true, features = ["std"] }
 tokio = { workspace = true }
 proptest = { workspace = true }

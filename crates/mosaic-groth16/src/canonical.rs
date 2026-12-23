@@ -327,7 +327,7 @@ impl Groth16VerifyingKey {
     }
 
     /// Encode this VK in compressed form (companion to
-    /// [`from_compressed_bytes`]). The IC vector is iterated and
+    /// [`Self::from_compressed_bytes`]). The IC vector is iterated and
     /// each element compressed; α is compressed; β/γ/δ are compressed.
     ///
     /// ## Errors

@@ -57,6 +57,7 @@
 //!   could construct h post-hoc to satisfy the check at ξ).
 
 use crate::canonical::{Halo2KzgProof, Halo2KzgVerifyingKey};
+use alloc::vec::Vec;
 use ark_bn254::Fr;
 use mosaic_core::{syscall::SyscallBackend, OnChainError};
 use mosaic_zk_primitives::{
@@ -99,7 +100,7 @@ pub fn derive_challenges<'b, B: SyscallBackend + ?Sized>(
     instances_bytes: &[u8],
     proof: &Halo2KzgProof<'_>,
 ) -> Result<(Halo2Challenges, Transcript<'b, B>), OnChainError> {
-    if !instances_bytes.len().is_multiple_of(32) {
+    if instances_bytes.len() % 32 != 0 {
         return Err(OnChainError::ProofLengthMismatch);
     }
     let declared_instances = instances_bytes.len() / 32;
@@ -177,8 +178,8 @@ pub fn derive_challenges<'b, B: SyscallBackend + ?Sized>(
 /// we use a flat byte concatenation here since the transcript's
 /// Keccak-256 backend will hash everything anyway — the VK digest
 /// acts as a domain separator, not a pre-hashed commitment.
-fn vk_digest(vk: &Halo2KzgVerifyingKey) -> alloc::vec::Vec<u8> {
-    let mut out = alloc::vec::Vec::with_capacity(
+fn vk_digest(vk: &Halo2KzgVerifyingKey) -> Vec<u8> {
+    let mut out = Vec::with_capacity(
         16 + vk.x2_g2.len() + vk.fixed_commits.len() + vk.permutation_commits.len(),
     );
     out.extend_from_slice(&vk.k.to_le_bytes());
@@ -212,7 +213,7 @@ mod tests {
         }
     }
 
-    fn sample_proof_buf() -> alloc::vec::Vec<u8> {
+    fn sample_proof_buf() -> Vec<u8> {
         // 3 advice, 1 lookup, 2 quotient chunks, 10 evals.
         let n_advice: u32 = 3;
         let n_lookups: u32 = 1;
@@ -304,7 +305,7 @@ mod tests {
         let mut proof_buf_a = sample_proof_buf();
         let mut proof_buf_b = sample_proof_buf();
         // Permutation z commit offset: FIXED + n_advice·G1 + n_lookups·G1.
-        let z_offset = FIXED_HEADER_LEN + 3 * G1_LEN + 1 * G1_LEN;
+        let z_offset = FIXED_HEADER_LEN + 3 * G1_LEN + G1_LEN;
         proof_buf_a[z_offset] = 0xAA;
         proof_buf_b[z_offset] = 0xBB;
         let proof_a = Halo2KzgProof::from_bytes(&proof_buf_a).unwrap();
@@ -328,7 +329,7 @@ mod tests {
         let vk = sample_vk(); // declares n_instances = 1
         let proof_buf = sample_proof_buf();
         let proof = Halo2KzgProof::from_bytes(&proof_buf).unwrap();
-        let mut two_inst = alloc::vec::Vec::new();
+        let mut two_inst = Vec::new();
         two_inst.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(1u64)));
         two_inst.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(2u64)));
         let r = derive_challenges(&backend, &vk, &two_inst, &proof);
@@ -401,7 +402,7 @@ mod tests {
     // ───────────────────────────────────────────────────────────────────
     use proptest::prelude::*;
 
-    fn random_proof_buf(payload_seed: &[u8]) -> alloc::vec::Vec<u8> {
+    fn random_proof_buf(payload_seed: &[u8]) -> Vec<u8> {
         let mut buf = sample_proof_buf();
         // XOR the seed into the post-header payload deterministically.
         // Wrapping via modulo keeps the seed length independent of the
@@ -509,7 +510,7 @@ mod tests {
             let backend = HostBackend::new();
             let vk = sample_vk();
             // Layout: FIXED + n_advice·G1 + n_lookups·G1 = z_offset
-            let z_off = FIXED_HEADER_LEN + 3 * G1_LEN + 1 * G1_LEN;
+            let z_off = FIXED_HEADER_LEN + 3 * G1_LEN + G1_LEN;
             let mut buf_a = sample_proof_buf();
             let mut buf_b = sample_proof_buf();
             buf_a[z_off + byte_idx] = 0x55;
@@ -540,7 +541,7 @@ mod tests {
             let backend = HostBackend::new();
             let vk = sample_vk();
             // quotient_chunks offset = FIXED + advice + lookup + perm_z
-            let q_off = FIXED_HEADER_LEN + 3 * G1_LEN + 1 * G1_LEN + G1_LEN
+            let q_off = FIXED_HEADER_LEN + 3 * G1_LEN + G1_LEN + G1_LEN
                 + chunk_idx * G1_LEN;
             let mut buf_a = sample_proof_buf();
             let mut buf_b = sample_proof_buf();

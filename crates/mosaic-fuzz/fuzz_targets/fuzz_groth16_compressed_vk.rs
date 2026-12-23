@@ -7,6 +7,7 @@
 //!   - 1 G1 decompression (α)
 //!   - 3 G2 decompressions (β, γ, δ)
 //!   - n G1 decompressions (IC vector)
+//!
 //! Any malformed input must surface as
 //! `Err(OnChainError::VerifyingKeyLengthMismatch)` or
 //! `Err(OnChainError::AltBn128CompressionSyscallFailed)` without

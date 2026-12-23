@@ -100,8 +100,8 @@ pub fn folded_commitment_from_fold<B: SyscallBackend + ?Sized>(
     // C_1 + r·C_2 + r²·T.
     let mut c1_arr = [0u8; 64];
     c1_arr.copy_from_slice(c1);
-    let tmp = add_g1(backend, &c1_arr, &r_c2)?;
-    add_g1(backend, &tmp, &r_sq_t)
+    let c1_plus_r_c2 = add_g1(backend, &c1_arr, &r_c2)?;
+    add_g1(backend, &c1_plus_r_c2, &r_sq_t)
 }
 
 /// Compute the folded error commitment update:

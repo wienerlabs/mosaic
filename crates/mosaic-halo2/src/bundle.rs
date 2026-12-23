@@ -373,7 +373,7 @@ mod tests {
     #[test]
     fn decodes_typical_bundle() {
         let mut r = StdRng::seed_from_u64(1);
-        let mut evals = alloc::vec::Vec::with_capacity(19);
+        let mut evals = Vec::with_capacity(19);
         for _ in 0..19 {
             evals.push(Fr::rand(&mut r));
         }

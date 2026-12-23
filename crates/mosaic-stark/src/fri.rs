@@ -39,7 +39,7 @@
 //! - [`verify_fri_query`] — **session 90** high-level audit gate
 //!   that runs the fold chain AND the final-poly cross-check + the
 //!   `VerificationFailed` rejection in one named call. Mirrors the
-//!   session-86 [`mosaic_nova::verify_folding_consistency`] pattern.
+//!   session-86 `mosaic_nova::verify_folding_consistency` pattern.
 //!
 //! Session 12 wires `verify_fold_chain` into the verifier pipeline.
 //! Session 90 collapses the verifier's per-query inline pattern into
@@ -195,7 +195,7 @@ pub fn verify_fold_chain(
 /// named primitive so an external auditor reading the verifier sees
 /// `verify_fri_query(...)` instead of three lines of fold + eval +
 /// compare. Mirrors the session-86 Nova pattern with
-/// [`mosaic_nova::verify_folding_consistency`].
+/// `mosaic_nova::verify_folding_consistency`.
 ///
 /// ## Inputs
 ///
@@ -234,7 +234,7 @@ pub fn verify_fri_query(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::goldilocks::eval_poly_le_bytes;
+    use alloc::vec::Vec;
 
     /// Helper: directly evaluate a polynomial `p(t) = Σ c_i · t^i` at
     /// a point in Goldilocks. Small-polynomial helper for constructing
@@ -371,10 +371,7 @@ mod tests {
         let f_neg_x = eval_poly(&coeffs, x.neg());
         let f_next = compute_next_layer_value(f_x, f_neg_x, beta, x).unwrap();
 
-        assert_eq!(
-            fold_relation_holds(f_x, f_neg_x, f_next, beta, x).unwrap(),
-            true,
-        );
+        assert!(fold_relation_holds(f_x, f_neg_x, f_next, beta, x).unwrap());
     }
 
     #[test]
@@ -386,10 +383,7 @@ mod tests {
         let real_next = compute_next_layer_value(f_x, f_neg_x, beta, x).unwrap();
         let tampered = real_next.add(Goldilocks::one());
 
-        assert_eq!(
-            fold_relation_holds(f_x, f_neg_x, tampered, beta, x).unwrap(),
-            false,
-        );
+        assert!(!fold_relation_holds(f_x, f_neg_x, tampered, beta, x).unwrap());
     }
 
     #[test]
@@ -401,10 +395,7 @@ mod tests {
         let f_neg_x = Goldilocks::new(50);
         let f_next = compute_next_layer_value(f_x, f_neg_x, beta, x).unwrap();
 
-        assert_eq!(
-            fold_relation_holds(f_x, f_neg_x, f_next, wrong_beta, x).unwrap(),
-            false,
-        );
+        assert!(!fold_relation_holds(f_x, f_neg_x, f_next, wrong_beta, x).unwrap());
     }
 
     #[test]
@@ -424,10 +415,7 @@ mod tests {
 
         // Swapped:
         let swap_check = fold_relation_holds(f_neg_x, f_x, f_next, beta, x).unwrap();
-        assert_eq!(
-            swap_check, false,
-            "swapping f(x)/f(-x) should fail the relation"
-        );
+        assert!(!swap_check, "swapping f(x)/f(-x) should fail the relation");
     }
 
     // ---- verify_fold_chain ----
@@ -552,8 +540,8 @@ mod tests {
             Goldilocks::new(3),
             Goldilocks::new(4),
         ];
-        let layer_evals: alloc::vec::Vec<(Goldilocks, Goldilocks)> =
-            core::iter::repeat((c, c)).take(betas.len()).collect();
+        let layer_evals: Vec<(Goldilocks, Goldilocks)> =
+            core::iter::repeat_n((c, c), betas.len()).collect();
         let (_, final_v) = verify_fold_chain(&layer_evals, &betas, x).unwrap();
         assert_eq!(
             final_v, c,
@@ -697,8 +685,8 @@ mod tests {
 
     /// Helper: encode a Goldilocks coefficient vector to the
     /// little-endian bytes layout `eval_poly_le_bytes` expects.
-    fn coeffs_to_le_bytes(coeffs: &[Goldilocks]) -> alloc::vec::Vec<u8> {
-        let mut out: alloc::vec::Vec<u8> = alloc::vec::Vec::with_capacity(coeffs.len() * 8);
+    fn coeffs_to_le_bytes(coeffs: &[Goldilocks]) -> Vec<u8> {
+        let mut out: Vec<u8> = Vec::with_capacity(coeffs.len() * 8);
         for c in coeffs {
             out.extend_from_slice(&c.to_bytes_le());
         }

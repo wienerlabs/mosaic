@@ -134,6 +134,7 @@ pub fn vanishing_identity_holds(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::vec::Vec;
     use ark_ff::{UniformRand, Zero};
     use ark_std::rand::{rngs::StdRng, SeedableRng};
 
@@ -221,7 +222,7 @@ mod tests {
         let n = 1u64 << k;
         for m in [1, 2, 3, 5, 10] {
             let xi = Fr::rand(&mut r);
-            let chunks: alloc::vec::Vec<Fr> = (0..m).map(|_| Fr::rand(&mut r)).collect();
+            let chunks: Vec<Fr> = (0..m).map(|_| Fr::rand(&mut r)).collect();
             let got = compute_t_from_chunks(&chunks, &xi, k).unwrap();
 
             // Reference: explicit summation Σ ξ^(i·n) · h_i.

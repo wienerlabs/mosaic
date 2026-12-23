@@ -124,6 +124,7 @@ pub fn decode_wire_evals(bytes: &[u8]) -> Result<WireEvals, OnChainError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::vec::Vec;
     use ark_ff::{UniformRand, Zero};
     use ark_std::rand::{rngs::StdRng, SeedableRng};
 
@@ -267,7 +268,7 @@ mod tests {
         let a = Fr::from(111u64);
         let b = Fr::from(222u64);
         let c = Fr::from(333u64);
-        let mut buf = alloc::vec::Vec::with_capacity(96);
+        let mut buf = Vec::with_capacity(96);
         buf.extend_from_slice(&fr_to_canonical_bytes(&a));
         buf.extend_from_slice(&fr_to_canonical_bytes(&b));
         buf.extend_from_slice(&fr_to_canonical_bytes(&c));

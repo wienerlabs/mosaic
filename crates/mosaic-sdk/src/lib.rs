@@ -146,7 +146,7 @@ pub fn build_verify_proof_ix(req: &VerifyRequest) -> Result<Instruction> {
     let mut data = Vec::with_capacity(
         1 + payload.vk.len() + payload.proof.len() + payload.public_inputs.len() + 16,
     );
-    data.push(0x01); // InstructionTag::VerifyProof
+    data.push(0x01); // VerifyInstructionTag::Proof
     payload
         .serialize(&mut data)
         .context("borsh-serialize VerifyProofData")?;
@@ -172,7 +172,7 @@ pub fn build_verify_proof_ix(req: &VerifyRequest) -> Result<Instruction> {
 ///   [`anyhow::Error`] (usually a [`mosaic_core::OnChainError`]).
 /// - `"preflight not enabled for {slug}; add feature '{name}'"` when
 ///   the requested proof system's feature is disabled.
-/// - `"unimplemented proof system"` for [`ProofSystemId::Risc0`] and
+/// - `"unimplemented proof system"` for [`ProofSystemId::Risc0Stark`] and
 ///   other variants without in-tree verifier crates.
 pub fn preflight(req: &VerifyRequest) -> Result<()> {
     let backend = HostBackend::new();

@@ -322,9 +322,6 @@ impl<'a> Halo2KzgProof<'a> {
 /// let proof = Halo2KzgProof::from_bytes(&canonical)?;
 /// ```
 impl Halo2KzgProof<'_> {
-    /// Compressed-form G1 length (mirrors `sizes::G1_LEN` halved).
-    const G1_COMPRESSED_LEN: usize = 32;
-
     /// Decompress a compressed-format proof byte buffer into the
     /// canonical uncompressed wire format.
     ///
@@ -433,14 +430,13 @@ impl Halo2KzgProof<'_> {
         // Helper closure: decompress one G1 from a 32-byte slice and
         // append the 64-byte uncompressed result to `out`.
         let mut o = FIXED_HEADER_LEN;
-        let mut decompress_g1_into =
-            |slice: &[u8], sink: &mut Vec<u8>| -> Result<(), OnChainError> {
-                let mut arr = [0u8; G1_C];
-                arr.copy_from_slice(slice);
-                let full = mosaic_zk_primitives::compression::decompress_g1(backend, &arr)?;
-                sink.extend_from_slice(&full);
-                Ok(())
-            };
+        let decompress_g1_into = |slice: &[u8], sink: &mut Vec<u8>| -> Result<(), OnChainError> {
+            let mut arr = [0u8; G1_C];
+            arr.copy_from_slice(slice);
+            let full = mosaic_zk_primitives::compression::decompress_g1(backend, &arr)?;
+            sink.extend_from_slice(&full);
+            Ok(())
+        };
 
         // advice commits
         for _ in 0..(n_advice as usize) {
@@ -476,7 +472,7 @@ impl Halo2KzgProof<'_> {
     /// Compress a canonical uncompressed proof byte buffer into the
     /// compressed wire format.
     ///
-    /// Companion to [`decompress_to_canonical_bytes`]. The header
+    /// Companion to [`Self::decompress_to_canonical_bytes`]. The header
     /// (20 bytes) and Fr evaluations are copied unchanged; every G1
     /// commit is compressed via the alt_bn128 syscall.
     ///
@@ -520,7 +516,7 @@ impl Halo2KzgProof<'_> {
 
         // Helper closure: compress one G1 (64 bytes) and append the
         // 32-byte compressed result to `out`.
-        let mut compress_g1_into = |slice: &[u8], sink: &mut Vec<u8>| -> Result<(), OnChainError> {
+        let compress_g1_into = |slice: &[u8], sink: &mut Vec<u8>| -> Result<(), OnChainError> {
             let mut arr = [0u8; G1_LEN];
             arr.copy_from_slice(slice);
             let c = mosaic_zk_primitives::compression::compress_g1(backend, &arr)?;
@@ -838,12 +834,12 @@ impl Halo2KzgVerifyingKey {
     }
 
     /// **Session 106** — encode this VK in compressed form (companion
-    /// to [`from_compressed_bytes`]).
+    /// to [`Self::from_compressed_bytes`]).
     ///
     /// Calls `alt_bn128_compression(G2Compress)` for `x2_g2` and
     /// `alt_bn128_compression(G1Compress)` for each commit. Output is
-    /// 46 % smaller than [`to_bytes`] for a typical 2-fixed + 5-perm
-    /// VK; consume via [`from_compressed_bytes`].
+    /// 46 % smaller than [`Self::to_bytes`] for a typical 2-fixed + 5-perm
+    /// VK; consume via [`Self::from_compressed_bytes`].
     ///
     /// ## Errors
     ///
@@ -853,7 +849,6 @@ impl Halo2KzgVerifyingKey {
         &self,
         backend: &B,
     ) -> Result<Vec<u8>, OnChainError> {
-        const G2_COMPRESSED: usize = 64;
         const G1_COMPRESSED: usize = 32;
 
         // Compress G2.
@@ -1222,7 +1217,7 @@ mod tests {
         let n_evals: u32 = 19; // 13 + 1·(2·1+1) + 3 = 19
         let arity: u32 = 1;
 
-        let total = sizes::FIXED_HEADER_LEN
+        let total = FIXED_HEADER_LEN
             + (n_advice as usize) * G1_LEN
             + (n_lookups as usize) * G1_LEN
             + G1_LEN
@@ -1237,7 +1232,7 @@ mod tests {
         buf[16..20].copy_from_slice(&arity.to_le_bytes());
 
         // Place G1 generator into every G1 commit slot.
-        let mut o = sizes::FIXED_HEADER_LEN;
+        let mut o = FIXED_HEADER_LEN;
         // advice commits
         for _ in 0..n_advice {
             buf[o..o + G1_LEN].copy_from_slice(&g1_gen);
@@ -1304,13 +1299,13 @@ mod tests {
             let n_quotient: u32 = 3;
             let n_evals: u32 = 19;
             let arity: u32 = 1;
-            let total = sizes::FIXED_HEADER_LEN
-                + (n_advice as usize) * sizes::G1_LEN
-                + (n_lookups as usize) * sizes::G1_LEN
-                + sizes::G1_LEN
-                + (n_quotient as usize) * sizes::G1_LEN
-                + (n_evals as usize) * sizes::FR_LEN
-                + 2 * sizes::G1_LEN;
+            let total = FIXED_HEADER_LEN
+                + (n_advice as usize) * G1_LEN
+                + (n_lookups as usize) * G1_LEN
+                + G1_LEN
+                + (n_quotient as usize) * G1_LEN
+                + (n_evals as usize) * FR_LEN
+                + 2 * G1_LEN;
             let mut buf = vec![0u8; total];
             buf[0..4].copy_from_slice(&n_advice.to_le_bytes());
             buf[4..8].copy_from_slice(&n_lookups.to_le_bytes());

@@ -221,7 +221,7 @@ pub fn lagrange_basis_at(xi: &Fr, i: u64, n: u64, omega: &Fr) -> Result<Fr, OnCh
 ///
 /// `public_inputs` is a slice of canonical big-endian 32-byte Fr values;
 /// each must be `< r` (caller's
-/// [`crate::challenges::RoundChallenges::derive`] already validates
+/// `mosaic_plonk::challenges::RoundChallenges::derive` already validates
 /// this).
 ///
 /// # Errors

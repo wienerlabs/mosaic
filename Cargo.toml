@@ -30,7 +30,7 @@ default-members = [
 [workspace.package]
 version = "0.9.16-multi-system-demo"
 edition = "2021"
-rust-version = "1.85.0"
+rust-version = "1.86.0"
 license = "Apache-2.0 OR MIT"
 authors = ["Wiener Labs <hello@wienerlabs.com>"]
 homepage = "https://github.com/wienerlabs/mosaic"
@@ -107,6 +107,7 @@ honggfuzz = "0.5.56"
 
 # SDK
 solana-sdk = "2.1.0"
+solana-sdk-ids = "2.2.1"
 solana-client = "2.1.0"
 solana-program-test = "2.1.0"
 anyhow = "1.0.89"

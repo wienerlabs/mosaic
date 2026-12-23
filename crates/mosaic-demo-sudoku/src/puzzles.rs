@@ -34,11 +34,10 @@ pub const SOLUTION_INKALA_2010: Grid = [
 /// Used as a sanity check before handing the bytes to arkworks so the
 /// circuit doesn't fail at the constraint-synthesis step (which would
 /// indicate a typo'd puzzle, not a circuit bug).
-#[must_use]
 pub fn validate(puzzle: &Grid, solution: &Grid) -> Result<(), &'static str> {
     // Cells in {1..=9}.
     for &v in solution {
-        if v < 1 || v > 9 {
+        if !(1..=9).contains(&v) {
             return Err("solution cell out of range");
         }
     }

@@ -179,6 +179,9 @@ pub struct FriStarkProof<'a> {
     pub pow_nonce: u64,
 }
 
+/// `(trace_leaf, trace_path, constraint_leaf, constraint_path)` of one query.
+pub type QueryResponse<'a> = (&'a [u8], &'a [u8], &'a [u8], &'a [u8]);
+
 impl<'a> FriStarkProof<'a> {
     /// Per-query byte count for the structured `query_responses`
     /// layout (session 8 revision): each query carries **two**
@@ -206,9 +209,7 @@ impl<'a> FriStarkProof<'a> {
     ///
     /// Returns `None` if the buffer isn't consistent with the
     /// declared `(num_queries, depth)`.
-    pub fn query_response_iter(
-        &self,
-    ) -> Option<impl Iterator<Item = (&'a [u8], &'a [u8], &'a [u8], &'a [u8])> + '_> {
+    pub fn query_response_iter(&self) -> Option<impl Iterator<Item = QueryResponse<'a>> + '_> {
         use sizes::DIGEST_LEN;
         let depth = (self.trace_log_height as usize) + (self.log_blowup as usize);
         let single_len = DIGEST_LEN + depth * DIGEST_LEN;

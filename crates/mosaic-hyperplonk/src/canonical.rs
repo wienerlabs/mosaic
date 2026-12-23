@@ -44,7 +44,7 @@
 //! ## Final-evals bundle convention
 //!
 //! The 12 × 32-byte evaluations appear in a fixed order matching
-//! [`FinalEvalsIndex`]. The verifier's gate + permutation check reads
+//! [`final_evals_index`]. The verifier's gate + permutation check reads
 //! this bundle and feeds values into [`crate::gate::WireEvals`] +
 //! [`crate::gate::SelectorEvals`] + the permutation σ struct (session
 //! 3d-2).
@@ -773,7 +773,7 @@ mod tests {
     #[test]
     fn vk_commits_iter_yields_all_eight() {
         let vk = sample_vk();
-        let commits: alloc::vec::Vec<_> = vk.commits_iter().collect();
+        let commits: Vec<_> = vk.commits_iter().collect();
         assert_eq!(commits.len(), HyperPlonkVerifyingKey::NUM_COMMITS);
         // Order must match canonical: q_m, q_l, q_r, q_o, q_c, σ_1, σ_2, σ_3.
         assert_eq!(commits[0], &vk.q_m_g1);
@@ -987,7 +987,7 @@ mod tests {
         /// iteration order — see `derive_challenges`).
         #[test]
         fn proptest_vk_commits_iter_order_stable(vk in arb_vk()) {
-            let collected: alloc::vec::Vec<&[u8; G1_LEN]> = vk.commits_iter().collect();
+            let collected: Vec<&[u8; G1_LEN]> = vk.commits_iter().collect();
             prop_assert_eq!(collected.len(), HyperPlonkVerifyingKey::NUM_COMMITS);
             prop_assert_eq!(collected[0], &vk.q_m_g1);
             prop_assert_eq!(collected[1], &vk.q_l_g1);
@@ -1031,7 +1031,7 @@ mod tests {
             // sumcheck_rounds u32 LE.
             buf.extend_from_slice(&rounds.to_le_bytes());
             // sumcheck_polys + final_evals (all zero).
-            buf.extend(core::iter::repeat(0u8).take(polys_len + FINAL_EVALS * FR_LEN));
+            buf.extend(core::iter::repeat_n(0u8, polys_len + FINAL_EVALS * FR_LEN));
             // Trailing kzg_opening G1.
             buf.extend_from_slice(&g1_gen);
             debug_assert_eq!(buf.len(), canonical_len);
@@ -1100,7 +1100,7 @@ mod tests {
                     HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
                 assert_eq!(
                     canonical.len() - compressed.len(),
-                    5 * (sizes::G1_LEN - 32),
+                    5 * (G1_LEN - 32),
                     "expected 5·(G1_LEN - G1_C) = 160 bytes saved at rounds={rounds}",
                 );
             }
@@ -1128,7 +1128,7 @@ mod tests {
         #[test]
         fn proof_compress_rejects_canonical_with_wrong_length() {
             let backend = HostBackend::new();
-            let too_short = vec![0u8; sizes::MIN_PROOF_LEN - 1];
+            let too_short = vec![0u8; MIN_PROOF_LEN - 1];
             let r = HyperPlonkProof::compress_from_canonical_bytes(&backend, &too_short);
             assert!(matches!(r, Err(OnChainError::ProofLengthMismatch)));
         }
@@ -1185,8 +1185,8 @@ mod tests {
             assert_eq!(compressed[0..8], canonical[0..8]);
 
             // 3 Fr coset constants at the tail (96 bytes pass-through).
-            let canon_k_off = canonical.len() - 3 * sizes::FR_LEN;
-            let comp_k_off = compressed.len() - 3 * sizes::FR_LEN;
+            let canon_k_off = canonical.len() - 3 * FR_LEN;
+            let comp_k_off = compressed.len() - 3 * FR_LEN;
             assert_eq!(
                 compressed[comp_k_off..],
                 canonical[canon_k_off..],
@@ -1221,11 +1221,11 @@ mod tests {
             assert!(r.is_err());
         }
 
-        /// Round-trip stability under bit-level perturbation of the
-        /// pass-through region (n_public, num_variables, k_1..k_3).
-        /// Exhausts the fact that compression touches only the curve
-        /// fields; non-curve bytes survive unchanged.
         proptest! {
+            /// Round-trip stability under bit-level perturbation of the
+            /// pass-through region (n_public, num_variables, k_1..k_3).
+            /// Exhausts the fact that compression touches only the curve
+            /// fields; non-curve bytes survive unchanged.
             #[test]
             fn proptest_vk_pass_through_bits_survive_compression(
                 np in 0u32..=8,

@@ -67,8 +67,8 @@ struct FixtureBundle {
 
 fn generate() -> FixtureBundle {
     // Deterministic seeds — identical output across platforms.
-    let mut setup_rng = StdRng::seed_from_u64(2026_04_20);
-    let mut prove_rng = StdRng::seed_from_u64(2026_04_21);
+    let mut setup_rng = StdRng::seed_from_u64(20_260_420);
+    let mut prove_rng = StdRng::seed_from_u64(20_260_421);
     let (a, b) = (7_u64, 6_u64);
 
     let (pk, vk) = Groth16::<Bn254>::circuit_specific_setup(

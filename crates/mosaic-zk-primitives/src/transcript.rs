@@ -213,14 +213,14 @@ mod tests {
             _op: mosaic_core::syscall::AltBn128Op,
             _endianness: mosaic_core::syscall::InputEndianness,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn alt_bn128_compression(
             &self,
             _op: mosaic_core::syscall::AltBn128Compress,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn poseidon(

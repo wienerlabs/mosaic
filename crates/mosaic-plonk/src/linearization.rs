@@ -33,7 +33,7 @@ use crate::{
 };
 use alloc::vec::Vec;
 use ark_bn254::Fr;
-use ark_ff::{Field, One, Zero};
+use ark_ff::{One, Zero};
 use mosaic_core::{
     syscall::{AltBn128Op, InputEndianness, SyscallBackend},
     OnChainError,
@@ -44,12 +44,17 @@ use mosaic_core::{
 #[derive(Debug, Clone)]
 pub struct ComputedScalars {
     // ----- challenges as Fr -----
+    /// Permutation challenge β.
     pub beta: Fr,
+    /// Permutation challenge γ.
     pub gamma: Fr,
+    /// Quotient challenge α.
     pub alpha: Fr,
+    /// Evaluation challenge ξ.
     pub xi: Fr,
-    /// v_powers[i] = v^i; v_powers[0] = 1 (unused padding), v_powers[1..=5] used.
+    /// `v_powers[i] = v^i`; `v_powers[0] = 1` (unused padding), `v_powers[1..=5]` used.
     pub v_powers: [Fr; 6],
+    /// Multipoint evaluation challenge u.
     pub u: Fr,
 
     // ----- domain-dependent computations -----
@@ -65,7 +70,9 @@ pub struct ComputedScalars {
     pub r0: Fr,
 
     // ----- VK constants as Fr -----
+    /// Coset constant k1.
     pub k1: Fr,
+    /// Coset constant k2.
     pub k2: Fr,
     /// Primitive n-th root of unity for the evaluation domain.
     pub omega: Fr,
@@ -409,7 +416,7 @@ pub fn compute_b1<B: SyscallBackend + ?Sized>(
 /// Call `alt_bn128_pairing` with the 2-pair input and assert the
 /// result byte is 0x01.
 ///
-/// Pairing equation:  e(-A1, X_2) · e(B1, [1]_2) = 1
+/// Pairing equation: `e(-A1, X_2) · e(B1, [1]_2) = 1`
 pub fn verify_pairing<B: SyscallBackend + ?Sized>(
     backend: &B,
     vk: &PlonkVerifyingKey,

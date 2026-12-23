@@ -158,7 +158,7 @@ fn build_verify_ix(
         public_inputs: public_inputs.to_vec(),
     };
     let mut data = Vec::with_capacity(1 + 1 + vk.len() + proof.len() + public_inputs.len() + 16);
-    data.push(0x01); // InstructionTag::VerifyProof
+    data.push(0x01); // VerifyInstructionTag::Proof
     borsh::to_writer(&mut data, &payload).unwrap();
     Instruction {
         program_id: PROGRAM_ID,
@@ -955,7 +955,7 @@ fn build_verify_compressed_ix(
     let mut data = Vec::with_capacity(
         1 + 1 + compressed_vk.len() + compressed_proof.len() + public_inputs.len() + 16,
     );
-    data.push(0x03); // InstructionTag::VerifyCompressedProof
+    data.push(0x03); // VerifyInstructionTag::CompressedProof
     borsh::to_writer(&mut data, &payload).unwrap();
     Instruction {
         program_id: PROGRAM_ID,

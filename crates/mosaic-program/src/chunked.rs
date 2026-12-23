@@ -3,11 +3,11 @@
 //! Implementation of the contract specified in
 //! [`docs/design/0001-chunked-upload-handlers.md`][design]. Five handlers:
 //!
-//! - [`initialize_session`] (tag `0x10`)
-//! - [`append_chunk`]       (tag `0x11`)
-//! - [`commit_and_verify`]  (tag `0x12`)
-//! - [`cancel_session`]     (tag `0x13`)
-//! - [`cancel_expired_session`] (tag `0x14`)
+//! - `initialize_session` (tag `0x10`)
+//! - `append_chunk`       (tag `0x11`)
+//! - `commit_and_verify`  (tag `0x12`)
+//! - `cancel_session`     (tag `0x13`)
+//! - `cancel_expired_session` (tag `0x14`)
 //!
 //! [design]: https://github.com/wienerlabs/mosaic/blob/main/docs/design/0001-chunked-upload-handlers.md
 

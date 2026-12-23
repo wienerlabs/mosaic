@@ -6,7 +6,7 @@
 //! - On-chain (via [`mosaic_core::syscall::solana::SolanaSyscallBackend`]).
 //! - In host tests (via [`mosaic_core::syscall::host::HostBackend`]).
 //!
-//! Differential testing relies on this — see [`tests/differential/`] in the
+//! Differential testing relies on this — see `tests/differential/` in the
 //! workspace root.
 
 use crate::{

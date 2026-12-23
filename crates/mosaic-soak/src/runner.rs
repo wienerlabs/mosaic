@@ -101,7 +101,7 @@ fn build_verify_proof_ix(program_id: &Pubkey, fixture: &Fixture, tampered: bool)
     let mut data = Vec::with_capacity(
         1 + 1 + fixture.vk.len() + fixture.proof.len() + fixture.public_inputs.len() + 16,
     );
-    data.push(0x01); // InstructionTag::VerifyProof
+    data.push(0x01); // VerifyInstructionTag::Proof
     borsh::to_writer(&mut data, &payload).expect("borsh VerifyProofData");
     Instruction {
         program_id: *program_id,

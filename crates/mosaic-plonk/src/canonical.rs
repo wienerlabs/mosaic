@@ -291,7 +291,7 @@ impl PlonkVerifyingKey {
         }
         let mut o = 0_usize;
         macro_rules! take {
-            ($len:expr) => {{
+            ($len:expr_2021) => {{
                 let start = o;
                 o += $len;
                 let slice = bytes
@@ -486,7 +486,7 @@ impl PlonkVerifyingKey {
         let mut out = Vec::with_capacity(Self::COMPRESSED_LEN);
 
         macro_rules! compress_g1_field {
-            ($field:expr) => {{
+            ($field:expr_2021) => {{
                 let c = mosaic_zk_primitives::compression::compress_g1(backend, &$field)?;
                 out.extend_from_slice(&c);
             }};
@@ -677,7 +677,7 @@ mod tests {
             // The 9 G1 + 6 Fr slices must reconstruct the original
             // buffer exactly — pin the field ordering against future
             // reorderings of `split_at` calls.
-            let mut reassembled = alloc::vec::Vec::with_capacity(PROOF_LEN);
+            let mut reassembled = Vec::with_capacity(PROOF_LEN);
             reassembled.extend_from_slice(p.a);
             reassembled.extend_from_slice(p.b);
             reassembled.extend_from_slice(p.c);
@@ -830,9 +830,9 @@ mod tests {
                 s3_g1: g1_gen,
                 x2_g2: g2_gen,
                 power: 10,
-                k1: [0u8; sizes::FR_LEN],
-                k2: [0u8; sizes::FR_LEN],
-                omega: [0u8; sizes::FR_LEN],
+                k1: [0u8; FR_LEN],
+                k2: [0u8; FR_LEN],
+                omega: [0u8; FR_LEN],
                 n_public: 3,
             }
         }
@@ -867,7 +867,7 @@ mod tests {
         #[test]
         fn proof_zero_only_round_trips() {
             let backend = HostBackend::new();
-            let canonical = vec![0u8; sizes::PROOF_LEN];
+            let canonical = vec![0u8; PROOF_LEN];
             let compressed =
                 PlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
             let decoded = PlonkProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
@@ -877,7 +877,7 @@ mod tests {
         #[test]
         fn proof_compress_rejects_wrong_canonical_length() {
             let backend = HostBackend::new();
-            let too_short = vec![0u8; sizes::PROOF_LEN - 1];
+            let too_short = vec![0u8; PROOF_LEN - 1];
             let r = PlonkProof::compress_from_canonical_bytes(&backend, &too_short);
             assert!(matches!(r, Err(OnChainError::ProofLengthMismatch)));
         }
@@ -898,8 +898,8 @@ mod tests {
                 PlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
             let decoded = PlonkProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
             let proof = PlonkProof::from_bytes(&decoded).expect("from_bytes parse");
-            assert_eq!(proof.a.len(), sizes::G1_LEN);
-            assert_eq!(proof.eval_zw.len(), sizes::FR_LEN);
+            assert_eq!(proof.a.len(), G1_LEN);
+            assert_eq!(proof.eval_zw.len(), FR_LEN);
         }
 
         // ── VK tests ───────────────────────────────────────────────
@@ -933,19 +933,19 @@ mod tests {
         fn vk_zero_only_round_trips() {
             let backend = HostBackend::new();
             let vk = PlonkVerifyingKey {
-                qm_g1: [0u8; sizes::G1_LEN],
-                ql_g1: [0u8; sizes::G1_LEN],
-                qr_g1: [0u8; sizes::G1_LEN],
-                qo_g1: [0u8; sizes::G1_LEN],
-                qc_g1: [0u8; sizes::G1_LEN],
-                s1_g1: [0u8; sizes::G1_LEN],
-                s2_g1: [0u8; sizes::G1_LEN],
-                s3_g1: [0u8; sizes::G1_LEN],
-                x2_g2: [0u8; sizes::G2_LEN],
+                qm_g1: [0u8; G1_LEN],
+                ql_g1: [0u8; G1_LEN],
+                qr_g1: [0u8; G1_LEN],
+                qo_g1: [0u8; G1_LEN],
+                qc_g1: [0u8; G1_LEN],
+                s1_g1: [0u8; G1_LEN],
+                s2_g1: [0u8; G1_LEN],
+                s3_g1: [0u8; G1_LEN],
+                x2_g2: [0u8; G2_LEN],
                 power: 0,
-                k1: [0u8; sizes::FR_LEN],
-                k2: [0u8; sizes::FR_LEN],
-                omega: [0u8; sizes::FR_LEN],
+                k1: [0u8; FR_LEN],
+                k2: [0u8; FR_LEN],
+                omega: [0u8; FR_LEN],
                 n_public: 0,
             };
             let compressed = vk.to_compressed_bytes(&backend).unwrap();
@@ -975,17 +975,17 @@ mod tests {
             vk.power = 0xDEAD_BEEF;
             vk.n_public = 0x1234_5678;
             // Set k1/k2/omega to distinct non-zero patterns.
-            vk.k1 = [0xAA; sizes::FR_LEN];
-            vk.k2 = [0xBB; sizes::FR_LEN];
-            vk.omega = [0xCC; sizes::FR_LEN];
+            vk.k1 = [0xAA; FR_LEN];
+            vk.k2 = [0xBB; FR_LEN];
+            vk.omega = [0xCC; FR_LEN];
 
             let compressed = vk.to_compressed_bytes(&backend).unwrap();
             let decoded = PlonkVerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
             assert_eq!(decoded.power, 0xDEAD_BEEF);
             assert_eq!(decoded.n_public, 0x1234_5678);
-            assert_eq!(decoded.k1, [0xAA; sizes::FR_LEN]);
-            assert_eq!(decoded.k2, [0xBB; sizes::FR_LEN]);
-            assert_eq!(decoded.omega, [0xCC; sizes::FR_LEN]);
+            assert_eq!(decoded.k1, [0xAA; FR_LEN]);
+            assert_eq!(decoded.k2, [0xBB; FR_LEN]);
+            assert_eq!(decoded.omega, [0xCC; FR_LEN]);
         }
     }
 }

@@ -61,8 +61,8 @@ pub fn verify_arkworks(vk: &ArkVk<Bn254>, proof: &ArkProof<Bn254>, public: &[Fr]
     Groth16::<Bn254>::verify(vk, public, proof).unwrap_or(false)
 }
 
-/// Verify with Mosaic's [`Groth16Verifier`] over canonical bytes.
-/// Returns `Ok(())` on accept, an [`OnChainError`] on reject. The
+/// Verify with Mosaic's [`mosaic_groth16::Groth16Verifier`] over canonical bytes.
+/// Returns `Ok(())` on accept, an [`mosaic_core::OnChainError`] on reject. The
 /// byte format is identical to what `mosaic-program` accepts on
 /// chain — verifying with this function tests exactly the same code
 /// path the SBF runtime would.

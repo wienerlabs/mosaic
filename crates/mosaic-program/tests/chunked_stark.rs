@@ -26,9 +26,9 @@ use solana_sdk::{
     instruction::{AccountMeta, Instruction},
     pubkey::Pubkey,
     signature::{Keypair, Signer},
-    system_program,
     transaction::Transaction,
 };
+use solana_sdk_ids::system_program;
 use std::path::PathBuf;
 
 const PSID_FRI_STARK: u8 = 0x05;

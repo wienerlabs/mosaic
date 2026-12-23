@@ -328,12 +328,12 @@ mod tests {
         backend: &HostBackend,
         initial_claim: Fr,
         num_rounds: usize,
-    ) -> (alloc::vec::Vec<u8>, Fr, alloc::vec::Vec<Fr>) {
+    ) -> (Vec<u8>, Fr, Vec<Fr>) {
         let two_inv = Fr::from(2u64).inverse().unwrap();
-        let mut polys_bytes = alloc::vec::Vec::with_capacity(num_rounds * SUMCHECK_POLY_LEN);
+        let mut polys_bytes = Vec::with_capacity(num_rounds * SUMCHECK_POLY_LEN);
         let mut transcript = mk_transcript(backend);
         let mut current = initial_claim;
-        let mut challenges = alloc::vec::Vec::with_capacity(num_rounds);
+        let mut challenges = Vec::with_capacity(num_rounds);
 
         for _ in 0..num_rounds {
             // Constant polynomial: c_0 = current / 2, so p(0)+p(1) = current.
@@ -374,7 +374,7 @@ mod tests {
     fn verify_sumcheck_accepts_zero_claim_with_zero_polys() {
         // Trivial sumcheck: initial claim zero, all round polys zero.
         let backend = HostBackend::new();
-        let mut polys = alloc::vec::Vec::with_capacity(5 * SUMCHECK_POLY_LEN);
+        let mut polys = Vec::with_capacity(5 * SUMCHECK_POLY_LEN);
         for _ in 0..5 {
             polys.extend_from_slice(&zero_round_polynomial_bytes());
         }
@@ -473,7 +473,7 @@ mod tests {
         // identity p(0) + p(1) = 2c_0 + c_1 + c_2 == current_claim.
         let num_rounds = 6;
         let two_inv = Fr::from(2u64).inverse().unwrap();
-        let mut polys = alloc::vec::Vec::with_capacity(num_rounds * SUMCHECK_POLY_LEN);
+        let mut polys = Vec::with_capacity(num_rounds * SUMCHECK_POLY_LEN);
         let mut transcript_prover = mk_transcript(&backend);
         let mut current = initial_claim;
 

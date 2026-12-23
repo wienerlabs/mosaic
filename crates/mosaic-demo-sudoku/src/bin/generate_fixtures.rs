@@ -1,4 +1,4 @@
-// generate-fixtures: produce the ZK-Sudoku demo's real artifacts.
+//! generate-fixtures: produce the ZK-Sudoku demo's real artifacts.
 //
 // Reads the Inkala puzzle from `mosaic_demo_sudoku::puzzles`, runs
 // arkworks Groth16 setup + prove + verify, then verifies the same
@@ -25,7 +25,7 @@ use std::{fs, io::Write, path::Path, time::Instant};
 use anyhow::Result;
 use ark_serialize::CanonicalSerialize;
 use mosaic_demo_sudoku::{
-    circuit::{ConstraintBreakdown, SudokuCircuit},
+    circuit::ConstraintBreakdown,
     prover::{prove, public_inputs, setup, verify_arkworks, verify_mosaic, PROVE_SEED, SETUP_SEED},
     puzzles::{validate, PUZZLE_INKALA_2010, SOLUTION_INKALA_2010},
 };
@@ -100,7 +100,7 @@ struct PlonkComparison {
     circuit: &'static str,
     /// Time it took mosaic-plonk to verify, on the build machine.
     verify_ms: u128,
-    /// Result token: "accept" or "reject:<error>".
+    /// Result token: `accept` or `reject:<error>`.
     outcome: String,
     sizes_bytes: Sizes,
     digests_sha256: PlonkDigests,
@@ -158,7 +158,7 @@ struct VerifierOutcomes {
     /// `"accept"` if the reference arkworks verifier accepted the proof,
     /// `"reject"` otherwise.
     arkworks_valid: &'static str,
-    /// `"accept"` (Ok(_)) or the Mosaic [`OnChainError`] variant name.
+    /// `"accept"` (Ok(_)) or the Mosaic [`mosaic_core::OnChainError`] variant name.
     mosaic_valid: String,
     /// Always rejects — included so the audit log demonstrates the
     /// soundness boundary, not just the happy path.

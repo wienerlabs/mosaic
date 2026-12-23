@@ -1,4 +1,4 @@
-// mosaic-soak — devnet/testnet soak runner.
+//! mosaic-soak: devnet/testnet soak runner.
 //
 // Reads a config file and runs the soak loop. Writes a markdown
 // report to the path declared in the config.

@@ -145,6 +145,7 @@ impl RoundChallenges {
 mod tests {
     use super::*;
     use crate::canonical::sizes::{FR_LEN, G2_LEN, PROOF_LEN};
+    use alloc::vec::Vec;
 
     struct MockBackend;
     impl SyscallBackend for MockBackend {
@@ -153,14 +154,14 @@ mod tests {
             _op: mosaic_core::syscall::AltBn128Op,
             _endianness: mosaic_core::syscall::InputEndianness,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn alt_bn128_compression(
             &self,
             _op: mosaic_core::syscall::AltBn128Compress,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn poseidon(
@@ -336,9 +337,6 @@ mod tests {
     }
 
     /// Offsets for proof fields inside the canonical 768 B layout.
-    const A_OFF: usize = 0;
-    const B_OFF: usize = G1_LEN;
-    const C_OFF: usize = 2 * G1_LEN;
     const Z_OFF: usize = 3 * G1_LEN;
     const T1_OFF: usize = 4 * G1_LEN;
     const T2_OFF: usize = 5 * G1_LEN;

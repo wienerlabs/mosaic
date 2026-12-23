@@ -952,7 +952,7 @@ fn build_verify_compressed_ix_for_system(
     let mut data = Vec::with_capacity(
         1 + 1 + compressed_vk.len() + compressed_proof.len() + public_inputs.len() + 16,
     );
-    data.push(0x03); // InstructionTag::VerifyCompressedProof
+    data.push(0x03); // VerifyInstructionTag::CompressedProof
     borsh::to_writer(&mut data, &payload).expect("borsh VerifyCompressedProofData");
     Instruction {
         program_id: PROGRAM_ID,
@@ -974,7 +974,7 @@ fn build_verify_ix_for_system(
         public_inputs: public_inputs.to_vec(),
     };
     let mut data = Vec::with_capacity(1 + 1 + vk.len() + proof.len() + public_inputs.len() + 16);
-    data.push(0x01); // InstructionTag::VerifyProof
+    data.push(0x01); // VerifyInstructionTag::Proof
     borsh::to_writer(&mut data, &payload).expect("borsh VerifyProofData");
     Instruction {
         program_id: PROGRAM_ID,
@@ -1165,48 +1165,54 @@ async fn main() -> ExitCode {
             "groth16_batch_n5_mul_circuit_1pi" => bench_groth16_batch_n5(target).await,
             "plonk_bn254_mul_circuit_1pi" => bench_plonk_mul_circuit(target).await,
             "hyperplonk_kzg_bn254_scaffold" => {
-                bench_phase3_scaffold(
+                let report = bench_phase3_scaffold(
                     target,
                     PROOF_SYSTEM_ID_HYPERPLONK,
                     build_hyperplonk_scaffold_fixture(),
                     1_400_000,
                 )
-                .await
+                .await;
+                report
             },
             "halo2_kzg_bn254_scaffold" => {
-                bench_phase3_scaffold(
+                let report = bench_phase3_scaffold(
                     target,
                     PROOF_SYSTEM_ID_HALO2,
                     build_halo2_scaffold_fixture(),
                     900_000,
                 )
-                .await
+                .await;
+                report
             },
             "nova_folding_bn254_scaffold" => {
-                bench_phase3_scaffold(
+                let report = bench_phase3_scaffold(
                     target,
                     PROOF_SYSTEM_ID_NOVA,
                     build_nova_scaffold_fixture(),
                     1_300_000,
                 )
-                .await
+                .await;
+                report
             },
             "fri_stark_goldilocks_scaffold" => {
-                bench_phase3_scaffold(
+                let report = bench_phase3_scaffold(
                     target,
                     PROOF_SYSTEM_ID_FRI_STARK,
                     build_stark_scaffold_fixture(),
                     8_500_000,
                 )
-                .await
+                .await;
+                report
             },
             // Session 120 — compressed-path dispatch arms.
             "groth16_compressed_mul_circuit_1pi" => {
-                bench_groth16_compressed_mul_circuit(target).await
+                let report = bench_groth16_compressed_mul_circuit(target).await;
+                report
             },
             "plonk_compressed_mul_circuit_1pi" => bench_plonk_compressed_mul_circuit(target).await,
             "hyperplonk_kzg_compressed_scaffold" => {
-                bench_hyperplonk_compressed_scaffold(target).await
+                let report = bench_hyperplonk_compressed_scaffold(target).await;
+                report
             },
             "halo2_kzg_compressed_scaffold" => bench_halo2_compressed_scaffold(target).await,
             "nova_folding_compressed_scaffold" => bench_nova_compressed_scaffold(target).await,

@@ -467,10 +467,9 @@ impl<'a, B: SyscallBackend + ?Sized> FriStark<'a, B> {
                 })
                 .collect::<Result<_, _>>()?;
 
-            for q in start..end {
-                let global_idx = indices[q];
+            for (local, &global_idx) in indices[start..end].iter().enumerate() {
+                let q = start + local;
                 let x_0 = omega.pow(global_idx);
-                let local = q - start;
                 let layer_evals = &range_openings[local * n_layers..local * n_layers + n_layers];
                 verify_fri_query(layer_evals, &betas, x_0, proof.fri_final_poly)?;
 
@@ -571,6 +570,7 @@ impl<B: SyscallBackend + ?Sized + Send + Sync + 'static> ProofSystem for FriStar
 mod tests {
     use super::*;
     use crate::canonical::{sizes, StarkFieldId};
+    use alloc::boxed::Box;
     use alloc::vec;
 
     struct MockBackend;
@@ -580,14 +580,14 @@ mod tests {
             _op: mosaic_core::syscall::AltBn128Op,
             _endianness: mosaic_core::syscall::InputEndianness,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn alt_bn128_compression(
             &self,
             _op: mosaic_core::syscall::AltBn128Compress,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn poseidon(
@@ -981,7 +981,7 @@ mod tests {
         // Tamper with fri_final_poly's constant coefficient (c_0 = 1).
         // Layout order: FIXED_HEADER + 2·DIGEST + num_fri·DIGEST +
         //   len_prefix_4 + ood_bytes_(10·8=80) + len_prefix_4 + c_0 (first byte).
-        let fri_layer_off = sizes::FIXED_HEADER_LEN + 2 * sizes::DIGEST_LEN + 1 * sizes::DIGEST_LEN; // num_fri = 1
+        let fri_layer_off = sizes::FIXED_HEADER_LEN + 2 * sizes::DIGEST_LEN + sizes::DIGEST_LEN; // num_fri = 1
         let ood_prefix_off = fri_layer_off;
         let ood_len = 10 * StarkFieldId::Goldilocks.field_elem_bytes(); // 80
         let final_prefix_off = ood_prefix_off + 4 + ood_len;
@@ -1076,7 +1076,7 @@ mod tests {
     }
 
     #[allow(dead_code)]
-    fn boxed(v: FriStark<'static, MockBackend>) -> alloc::boxed::Box<dyn ProofSystem> {
-        alloc::boxed::Box::new(v)
+    fn boxed(v: FriStark<'static, MockBackend>) -> Box<dyn ProofSystem> {
+        Box::new(v)
     }
 }

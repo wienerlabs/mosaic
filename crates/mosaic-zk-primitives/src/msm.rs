@@ -2,9 +2,9 @@
 //!
 //! ## What this is for
 //!
-//! PLONK's linearization polynomial [r]_1 is reconstructed as a big
+//! PLONK's linearization polynomial `[r]_1` is reconstructed as a big
 //! sum of `coeff_i · Commitment_i` terms. The same pattern shows up
-//! in Groth16's public-input MSM (IC[0] + Σ `pi_i` · IC[i+1]) and in
+//! in Groth16's public-input MSM (`IC[0] + Σ pi_i · IC[i+1]`) and in
 //! batched verification. This module provides a shared primitive.
 //!
 //! ## Algorithm
@@ -40,7 +40,7 @@ pub const G1_ZERO: [u8; 64] = [0u8; 64];
 /// Compute `A = C - y·G1 + ξ·W` — the canonical left-hand side of a
 /// KZG opening pairing check. Every KZG-based verifier in the
 /// workspace builds this same G1 expression before pairing against
-/// (-W, [x]_G2).
+/// `(-W, [x]_G2)`.
 ///
 /// Internally: `commitment_minus_scalar_g1(C, y)` → `scalar_mul_g1(W, ξ)`
 /// → `add_g1`. Five syscalls total (one G1Mul + one G1Add + the
@@ -391,11 +391,6 @@ pub fn add_g1<B: SyscallBackend + ?Sized>(
     Ok(result)
 }
 
-/// Negate a G1 point's y-coordinate: `(x, y) → (x, -y mod q)`.
-///
-/// `q = BN254 base field modulus`. Used in PLONK for building the E/F
-/// commitments in the KZG batched opening check and for the verifier's
-/// `e(-A, B) = ...` rewrite.
 /// BN254 base-field modulus `q` in big-endian.
 ///
 /// `q = 21888242871839275222246405745257275088696311157297823662689037894645226208583`.
@@ -411,6 +406,11 @@ pub const BN254_FQ_MODULUS_BE: [u8; 32] = [
     0x97, 0x81, 0x6a, 0x91, 0x68, 0x71, 0xca, 0x8d, 0x3c, 0x20, 0x8c, 0x16, 0xd8, 0x7c, 0xfd, 0x47,
 ];
 
+/// Negate a G1 point's y-coordinate: `(x, y) → (x, -y mod q)`.
+///
+/// `q = BN254 base field modulus`. Used in PLONK for building the E/F
+/// commitments in the KZG batched opening check and for the verifier's
+/// `e(-A, B) = ...` rewrite.
 #[must_use]
 pub fn negate_g1(point: &[u8; 64]) -> [u8; 64] {
     let mut out = *point;
@@ -704,9 +704,9 @@ mod tests {
     // G2 classes outright, before any pairing arithmetic.
 
     /// Helper: a G1·G2 pairing input (192 B) with the given raw G2 bytes.
-    fn pairing_input_with_g2(g2: &[u8; 128]) -> alloc::vec::Vec<u8> {
+    fn pairing_input_with_g2(g2: &[u8; 128]) -> Vec<u8> {
         let g1 = crate::g1_consts::g1_generator_bytes();
-        let mut input = alloc::vec::Vec::with_capacity(192);
+        let mut input = Vec::with_capacity(192);
         input.extend_from_slice(&g1);
         input.extend_from_slice(g2);
         input
@@ -732,7 +732,6 @@ mod tests {
     #[test]
     fn pairing_rejects_wrong_subgroup_g2() {
         use ark_bn254::{Fq2, G2Affine};
-        use ark_ec::AffineRepr;
 
         // Find an on-curve G2 point that is NOT in the prime-order
         // subgroup. BN254's G2 cofactor is large, so a raw point from a
@@ -886,7 +885,7 @@ mod tests {
     /// can bisect failing seeds without needing to shrink through
     /// 32-byte arrays (which doesn't compose well with field
     /// arithmetic invariants).
-    fn fr_from_seed(seed: u64) -> ark_bn254::Fr {
+    fn fr_from_seed(seed: u64) -> Fr {
         let mut rng = seeded_rng(seed);
         Fr::rand(&mut rng)
     }

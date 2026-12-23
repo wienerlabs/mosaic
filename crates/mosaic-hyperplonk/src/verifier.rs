@@ -63,6 +63,7 @@ use crate::{
     kzg::verify_batched_opening,
     sumcheck::verify_sumcheck,
 };
+use alloc::vec::Vec;
 use ark_bn254::Fr;
 use mosaic_core::{
     proof_system::{ProofSystem, ProofSystemId},
@@ -172,13 +173,12 @@ impl<'a, B: SyscallBackend + ?Sized> HyperPlonkKzgBn254<'a, B> {
         //    lands) swap earlier challenges without affecting the
         //    opening check. This session closes that scaffold gap
         //    while the Gemini/Zeromorph reduction tracks separately.
-        let challenge_bytes: alloc::vec::Vec<[u8; FR_LEN]> = sumcheck_out
+        let challenge_bytes: Vec<[u8; FR_LEN]> = sumcheck_out
             .challenges
             .iter()
             .map(fr_to_canonical_bytes)
             .collect();
-        let mut challenge_refs: alloc::vec::Vec<&[u8]> =
-            alloc::vec::Vec::with_capacity(challenge_bytes.len());
+        let mut challenge_refs: Vec<&[u8]> = Vec::with_capacity(challenge_bytes.len());
         for c in &challenge_bytes {
             challenge_refs.push(c.as_slice());
         }
@@ -423,6 +423,7 @@ impl<B: SyscallBackend + ?Sized + Send + Sync + 'static> ProofSystem for HyperPl
 mod tests {
     use super::*;
     use crate::canonical::sizes::{FINAL_EVALS, FIXED_HEADER_LEN, G1_LEN};
+    use alloc::boxed::Box;
     use mosaic_core::syscall::host::HostBackend;
     use mosaic_zk_primitives::g1_consts::g2_generator_bytes;
 
@@ -436,14 +437,14 @@ mod tests {
             _op: mosaic_core::syscall::AltBn128Op,
             _endianness: mosaic_core::syscall::InputEndianness,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn alt_bn128_compression(
             &self,
             _op: mosaic_core::syscall::AltBn128Compress,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn poseidon(
@@ -462,7 +463,7 @@ mod tests {
         }
     }
 
-    fn dummy_vk_bytes() -> alloc::vec::Vec<u8> {
+    fn dummy_vk_bytes() -> Vec<u8> {
         HyperPlonkVerifyingKey {
             n_public: 1,
             num_variables: 10,
@@ -487,7 +488,7 @@ mod tests {
         .to_bytes()
     }
 
-    fn dummy_proof_bytes_10_rounds() -> alloc::vec::Vec<u8> {
+    fn dummy_proof_bytes_10_rounds() -> Vec<u8> {
         let polys_len = 10 * SUMCHECK_POLY_LEN;
         let total = FIXED_HEADER_LEN + polys_len + FINAL_EVALS * FR_LEN + G1_LEN;
         let mut buf = alloc::vec![0u8; total];
@@ -661,8 +662,8 @@ mod tests {
 
     /// Object-safety smoke test: this must compile.
     #[allow(dead_code)]
-    fn boxed(v: HyperPlonkKzgBn254<'static, NeverBackend>) -> alloc::boxed::Box<dyn ProofSystem> {
-        alloc::boxed::Box::new(v)
+    fn boxed(v: HyperPlonkKzgBn254<'static, NeverBackend>) -> Box<dyn ProofSystem> {
+        Box::new(v)
     }
 
     /// Session 18: coset constants are circuit-specific, so changing
@@ -726,7 +727,7 @@ mod tests {
         bundle[idx::SIGMA_1] = Fr::from(7u64);
         bundle[idx::SIGMA_2] = Fr::from(11u64);
         bundle[idx::SIGMA_3] = Fr::from(13u64);
-        let mut evals_bytes = alloc::vec::Vec::with_capacity(FINAL_EVALS * FR_LEN);
+        let mut evals_bytes = Vec::with_capacity(FINAL_EVALS * FR_LEN);
         for e in bundle.iter() {
             evals_bytes.extend_from_slice(&fr_to_canonical_bytes(e));
         }
@@ -899,7 +900,7 @@ mod tests {
     /// Helper: build a 384-byte zero-filled `final_evals` buffer.
     /// At zero, gate_expr = 0, perm_value = z·(0-0) = 0, so the
     /// expected claim is α·0 + 0 = 0.
-    fn zero_final_evals() -> alloc::vec::Vec<u8> {
+    fn zero_final_evals() -> Vec<u8> {
         alloc::vec![0u8; FINAL_EVALS * FR_LEN]
     }
 
@@ -980,19 +981,17 @@ mod tests {
     /// case for the size-validation surface.
     #[test]
     fn audit_gate_propagates_empty_evals_buffer() {
-        let evals: alloc::vec::Vec<u8> = alloc::vec::Vec::new();
+        let evals: Vec<u8> = Vec::new();
         let challenges = sample_pre_sumcheck_challenges();
         let vk = sample_vk();
         let res = verify_sumcheck_claim_reduction(&evals, &challenges, &vk, &Fr::from(0u64));
         assert!(matches!(res, Err(OnChainError::ProofLengthMismatch)));
     }
 
-    /// **Round-trip pin.** For any zero `final_evals` (so expected
-    /// claim collapses to 0 deterministically across α/β/γ), the
-    /// audit gate accepts iff the sumcheck final-claim is exactly
-    /// zero. Nonzero alleged sumcheck claim must reject.
-    use proptest::prelude::*;
-
+    // **Round-trip pin.** For any zero `final_evals` (so expected
+    // claim collapses to 0 deterministically across α/β/γ), the
+    // audit gate accepts iff the sumcheck final-claim is exactly
+    // zero. Nonzero alleged sumcheck claim must reject.
     proptest! {
         /// Zero baseline + matching zero sumcheck claim always accepts.
         #[test]

@@ -285,18 +285,18 @@ mod tests {
         }
     }
 
-    fn sample_proof_bytes(num_fri: u8, num_q: u16) -> alloc::vec::Vec<u8> {
+    fn sample_proof_bytes(num_fri: u8, num_q: u16) -> Vec<u8> {
         use crate::canonical::FRI_LAYER_OPENING_LEN;
-        let ood_bytes = 10 * sizes::DIGEST_LEN; // dummy content length
-        let final_bytes = 4 * sizes::DIGEST_LEN;
+        let ood_bytes = 10 * DIGEST_LEN; // dummy content length
+        let final_bytes = 4 * DIGEST_LEN;
         let query_bytes = (num_q as usize) * 64;
         let fri_openings_bytes = (num_q as usize) * (num_fri as usize) * FRI_LAYER_OPENING_LEN;
         // Session 15: auth paths sized by trace_log_height=16 +
         // log_blowup=1 = 17 depth below.
-        let auth_paths_bytes = (num_q as usize) * (num_fri as usize) * 2 * 17 * sizes::DIGEST_LEN;
+        let auth_paths_bytes = (num_q as usize) * (num_fri as usize) * 2 * 17 * DIGEST_LEN;
         let total = sizes::FIXED_HEADER_LEN
-            + 2 * sizes::DIGEST_LEN
-            + (num_fri as usize) * sizes::DIGEST_LEN
+            + 2 * DIGEST_LEN
+            + (num_fri as usize) * DIGEST_LEN
             + 4
             + ood_bytes
             + 4
@@ -315,9 +315,7 @@ mod tests {
         buf[4..6].copy_from_slice(&num_q.to_le_bytes());
         buf[6..8].copy_from_slice(&16u16.to_le_bytes());
         buf[8..12].copy_from_slice(&32u32.to_le_bytes());
-        let mut off = sizes::FIXED_HEADER_LEN
-            + 2 * sizes::DIGEST_LEN
-            + (num_fri as usize) * sizes::DIGEST_LEN;
+        let mut off = sizes::FIXED_HEADER_LEN + 2 * DIGEST_LEN + (num_fri as usize) * DIGEST_LEN;
         buf[off..off + 4].copy_from_slice(&(ood_bytes as u32).to_le_bytes());
         off += 4 + ood_bytes;
         buf[off..off + 4].copy_from_slice(&(final_bytes as u32).to_le_bytes());
@@ -387,7 +385,7 @@ mod tests {
         let mut buf_a = sample_proof_bytes(4, 10);
         let mut buf_b = sample_proof_bytes(4, 10);
         // Tamper with a FRI layer commit byte.
-        let layer_off = sizes::FIXED_HEADER_LEN + 2 * sizes::DIGEST_LEN;
+        let layer_off = sizes::FIXED_HEADER_LEN + 2 * DIGEST_LEN;
         buf_a[layer_off] = 0xAA;
         buf_b[layer_off] = 0xBB;
         let pa = FriStarkProof::from_bytes(&buf_a).unwrap();
