@@ -113,7 +113,7 @@ distinct from JIT/codegen drift.
 
 ```bash
 # One-time setup
-cargo install cargo-fuzz --locked
+cargo +nightly install cargo-fuzz --locked
 
 # Run any of the 23 harnesses (5-min budget, expand for serious
 # corpus development).
