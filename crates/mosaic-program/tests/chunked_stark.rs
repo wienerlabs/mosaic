@@ -212,7 +212,8 @@ fn stark_scaffold() -> (Vec<u8>, Vec<u8>) {
     let query_bytes = (num_queries as usize) * per_query;
     let fri_openings_bytes =
         (num_queries as usize) * (num_fri_layers as usize) * FRI_LAYER_OPENING_LEN;
-    let auth_paths_bytes = (num_queries as usize) * (num_fri_layers as usize) * 2 * depth * DIGEST_LEN;
+    let auth_paths_bytes =
+        (num_queries as usize) * (num_fri_layers as usize) * 2 * depth * DIGEST_LEN;
 
     let total = FIXED_HEADER_LEN
         + 2 * DIGEST_LEN
@@ -304,7 +305,10 @@ async fn chunked_stark_verifies_across_transactions() {
     ixs.extend(appends);
     ixs.push(begin);
     let tx1 = Transaction::new_signed_with_payer(&ixs, Some(&payer.pubkey()), &[&payer], blockhash);
-    banks.process_transaction(tx1).await.expect("tx1 init+upload+begin");
+    banks
+        .process_transaction(tx1)
+        .await
+        .expect("tx1 init+upload+begin");
 
     // The session persists with the verification cursor at 0/4.
     let acct = banks.get_account(session_pda).await.unwrap().unwrap();
@@ -375,7 +379,10 @@ async fn chunked_stark_catches_tampered_proof() {
     ixs.extend(appends);
     ixs.push(begin);
     let tx1 = Transaction::new_signed_with_payer(&ixs, Some(&payer.pubkey()), &[&payer], blockhash);
-    banks.process_transaction(tx1).await.expect("tx1 begin should pass (setup gate only)");
+    banks
+        .process_transaction(tx1)
+        .await
+        .expect("tx1 begin should pass (setup gate only)");
 
     // The step over the tampered queries must reject.
     let tx2 = Transaction::new_signed_with_payer(

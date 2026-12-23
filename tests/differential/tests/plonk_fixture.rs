@@ -27,8 +27,7 @@ fn fixture_root() -> PathBuf {
 }
 
 fn read(name: &str) -> Vec<u8> {
-    fs::read(fixture_root().join(name))
-        .unwrap_or_else(|_| panic!("missing fixture {name}"))
+    fs::read(fixture_root().join(name)).unwrap_or_else(|_| panic!("missing fixture {name}"))
 }
 
 #[test]
@@ -48,10 +47,7 @@ fn snarkjs_plonk_fixture_verifies_on_host_backend() {
     // tests (gated by env var so `cargo test` doesn't mutate committed
     // files unprompted).
     if std::env::var("MOSAIC_REGEN_FIXTURES").ok().as_deref() == Some("1") {
-        let canonical_dir = fixture_root()
-            .parent()
-            .unwrap()
-            .join("canonical");
+        let canonical_dir = fixture_root().parent().unwrap().join("canonical");
         fs::create_dir_all(&canonical_dir).unwrap();
         fs::write(canonical_dir.join("vk.bin"), &vk_canon).unwrap();
         fs::write(canonical_dir.join("proof.bin"), &proof_canon).unwrap();

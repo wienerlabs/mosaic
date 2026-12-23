@@ -77,7 +77,9 @@ use mosaic_core::{
     syscall::SyscallBackend,
     OnChainError,
 };
-use mosaic_zk_primitives::field::{fr_from_canonical_bytes, fr_to_canonical_bytes, root_of_unity_2k};
+use mosaic_zk_primitives::field::{
+    fr_from_canonical_bytes, fr_to_canonical_bytes, root_of_unity_2k,
+};
 use mosaic_zk_primitives::transcript::derive_fr_challenge;
 
 /// Halo2-KZG verifier over BN254 (Privacy Scaling Explorations fork).
@@ -1135,11 +1137,8 @@ mod tests {
         let arity = 2usize;
         let n_advice = core::cmp::max(5, 2 * arity);
         let n_quotient = 3usize;
-        let evals_off = FIXED_HEADER_LEN
-            + n_advice * G1_LEN
-            + 0 * G1_LEN
-            + G1_LEN
-            + n_quotient * G1_LEN;
+        let evals_off =
+            FIXED_HEADER_LEN + n_advice * G1_LEN + 0 * G1_LEN + G1_LEN + n_quotient * G1_LEN;
         let m_slot_idx = 13 + 2 * arity;
         let m_off = evals_off + m_slot_idx * FR_LEN;
         let two_bytes = fr_to_canonical_bytes(&Fr::from(2u64));
@@ -1181,11 +1180,8 @@ mod tests {
         let arity = 2usize;
         let n_advice = core::cmp::max(5, 2 * arity);
         let n_quotient = 3usize;
-        let evals_off = FIXED_HEADER_LEN
-            + n_advice * G1_LEN
-            + 0 * G1_LEN
-            + G1_LEN
-            + n_quotient * G1_LEN;
+        let evals_off =
+            FIXED_HEADER_LEN + n_advice * G1_LEN + 0 * G1_LEN + G1_LEN + n_quotient * G1_LEN;
         // input_cols[0] is at bundle slot 13.
         let input0_off = evals_off + 13 * FR_LEN;
         // Also bump m to keep the combined_expr identity neutralized
@@ -1222,11 +1218,8 @@ mod tests {
         let arity = 2usize;
         let n_advice = core::cmp::max(5, 2 * arity);
         let n_quotient = 3usize;
-        let evals_off = FIXED_HEADER_LEN
-            + n_advice * G1_LEN
-            + 0 * G1_LEN
-            + G1_LEN
-            + n_quotient * G1_LEN;
+        let evals_off =
+            FIXED_HEADER_LEN + n_advice * G1_LEN + 0 * G1_LEN + G1_LEN + n_quotient * G1_LEN;
         // table_cols[k-1] is at bundle slot 13 + 2k - 1.
         let last_table_off = evals_off + (13 + 2 * arity - 1) * FR_LEN;
         let one_bytes = fr_to_canonical_bytes(&Fr::from(1u64));
@@ -1372,8 +1365,7 @@ mod tests {
             + (n_lookups as usize) * G1_LEN
             + G1_LEN
             + (n_quotient as usize) * G1_LEN;
-        let m_slot_idx =
-            13 + lookup_idx * (2 * arity as usize + 1) + 2 * arity as usize;
+        let m_slot_idx = 13 + lookup_idx * (2 * arity as usize + 1) + 2 * arity as usize;
         let m_off = evals_off + m_slot_idx * FR_LEN;
         let new_bytes = fr_to_canonical_bytes(&Fr::from(new_m_value));
         proof[m_off..m_off + FR_LEN].copy_from_slice(&new_bytes);
@@ -1528,11 +1520,11 @@ mod tests {
         let backend = mosaic_core::syscall::host::HostBackend::new();
         let v = Halo2KzgBn254::new(&backend);
         let vk = dummy_vk_bytes_with_n_advice(5); // < 8
-        // Forge a proof header that DECLARES n_advice=5 (insufficient)
-        // but builds the buffer assuming reserved=2·2·2=8 won't fit.
-        // We construct it manually so the proof length is consistent
-        // with n_advice=5 — the rejection should come from the
-        // n_advice<reserved check, not a length check.
+                                                  // Forge a proof header that DECLARES n_advice=5 (insufficient)
+                                                  // but builds the buffer assuming reserved=2·2·2=8 won't fit.
+                                                  // We construct it manually so the proof length is consistent
+                                                  // with n_advice=5 — the rejection should come from the
+                                                  // n_advice<reserved check, not a length check.
         let arity: u32 = 2;
         let n_lookups: u32 = 2;
         let n_advice: u32 = 5;

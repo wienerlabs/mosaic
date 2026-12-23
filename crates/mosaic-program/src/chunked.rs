@@ -47,9 +47,7 @@ pub fn dispatch(
         ChunkedInstructionTag::CancelExpiredSession => {
             cancel_expired_session(program_id, accounts, rest)
         },
-        ChunkedInstructionTag::BeginStarkVerify => {
-            begin_stark_verify(program_id, accounts, rest)
-        },
+        ChunkedInstructionTag::BeginStarkVerify => begin_stark_verify(program_id, accounts, rest),
         ChunkedInstructionTag::StarkVerifyStep => stark_verify_step(program_id, accounts, rest),
     }
 }
@@ -404,7 +402,9 @@ fn begin_stark_verify(
     }
 
     if !session.finalized {
-        session.finalize(expected_hash).map_err(ProgramError::from)?;
+        session
+            .finalize(expected_hash)
+            .map_err(ProgramError::from)?;
         write_session(session_pda, &session)?;
     }
 
@@ -492,7 +492,9 @@ fn stark_verify_step(
     drop(vk_data);
     match r {
         Ok(()) => {
-            session.stark_verify_advance(end).map_err(ProgramError::from)?;
+            session
+                .stark_verify_advance(end)
+                .map_err(ProgramError::from)?;
             if session.stark_verify_complete() {
                 msg!("mosaic: stark verify complete, closing session");
                 close_session(session_pda, payer)?;

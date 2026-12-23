@@ -320,8 +320,8 @@ impl NovaFoldingProof<'_> {
     #[must_use]
     pub fn compressed_len_for_shape(num_aux: u8, n_public: u16) -> Option<usize> {
         use sizes::{
-            FIXED_HEADER_LEN, FR_LEN, HADAMARD_EVALS_LEN, MAX_AUX_COMMITS,
-            MAX_PUBLIC_INPUTS, SCALAR_LEN, W_EVAL_LEN,
+            FIXED_HEADER_LEN, FR_LEN, HADAMARD_EVALS_LEN, MAX_AUX_COMMITS, MAX_PUBLIC_INPUTS,
+            SCALAR_LEN, W_EVAL_LEN,
         };
         if num_aux > MAX_AUX_COMMITS || n_public > MAX_PUBLIC_INPUTS {
             return None;
@@ -472,15 +472,12 @@ impl NovaFoldingProof<'_> {
         backend: &B,
         canonical: &[u8],
     ) -> Result<Vec<u8>, OnChainError> {
-        use sizes::{
-            FIXED_HEADER_LEN, FR_LEN, G1_LEN, HADAMARD_EVALS_LEN, SCALAR_LEN, W_EVAL_LEN,
-        };
+        use sizes::{FIXED_HEADER_LEN, FR_LEN, G1_LEN, HADAMARD_EVALS_LEN, SCALAR_LEN, W_EVAL_LEN};
 
         // Re-use canonical parser for length / shape validation.
         let view = NovaFoldingProof::from_bytes(canonical)?;
-        let expected_clen =
-            Self::compressed_len_for_shape(view.num_aux_commits, view.n_public)
-                .ok_or(OnChainError::ProofLengthMismatch)?;
+        let expected_clen = Self::compressed_len_for_shape(view.num_aux_commits, view.n_public)
+            .ok_or(OnChainError::ProofLengthMismatch)?;
         let mut out: Vec<u8> = Vec::with_capacity(expected_clen);
 
         // Header pass-through.
@@ -1226,16 +1223,14 @@ mod tests {
         fn proof_round_trip_nova_default_shape() {
             let backend = HostBackend::new();
             let canonical = realistic_proof(FoldingVariant::Nova, 0, 4);
-            let compressed =
-                NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .expect("compress");
+            let compressed = NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical)
+                .expect("compress");
             assert_eq!(
                 compressed.len(),
                 NovaFoldingProof::compressed_len_for_shape(0, 4).unwrap()
             );
-            let decoded =
-                NovaFoldingProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .expect("decompress");
+            let decoded = NovaFoldingProof::decompress_to_canonical_bytes(&backend, &compressed)
+                .expect("decompress");
             assert_eq!(decoded, canonical);
         }
 
@@ -1244,11 +1239,9 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_proof(FoldingVariant::HyperNova, 4, 2);
             let compressed =
-                NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .unwrap();
+                NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
             let decoded =
-                NovaFoldingProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .unwrap();
+                NovaFoldingProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
             assert_eq!(decoded, canonical);
         }
 
@@ -1257,11 +1250,9 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_proof(FoldingVariant::ProtoStar, 2, 1);
             let compressed =
-                NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .unwrap();
+                NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
             let decoded =
-                NovaFoldingProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .unwrap();
+                NovaFoldingProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
             assert_eq!(decoded, canonical);
         }
 
@@ -1270,10 +1261,8 @@ mod tests {
             let backend = HostBackend::new();
             for &num_aux in &[0u8, 1, 2, 4, 8] {
                 let canonical = realistic_proof(FoldingVariant::HyperNova, num_aux, 2);
-                let compressed = NovaFoldingProof::compress_from_canonical_bytes(
-                    &backend, &canonical,
-                )
-                .unwrap();
+                let compressed =
+                    NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
                 let expected_save = (9 + num_aux as usize) * (G1_LEN - 32);
                 assert_eq!(
                     canonical.len() - compressed.len(),
@@ -1296,10 +1285,7 @@ mod tests {
             let backend = HostBackend::new();
             // Build a buffer the right length for (Nova, 0, 4) shape, then
             // overwrite variant byte to 0xFF.
-            let mut buf = vec![
-                0u8;
-                NovaFoldingProof::compressed_len_for_shape(0, 4).unwrap()
-            ];
+            let mut buf = vec![0u8; NovaFoldingProof::compressed_len_for_shape(0, 4).unwrap()];
             buf[0] = 0xFF;
             let r = NovaFoldingProof::decompress_to_canonical_bytes(&backend, &buf);
             assert!(matches!(r, Err(OnChainError::UnknownProofSystem)));
@@ -1333,13 +1319,11 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_vk_bytes(FoldingVariant::Nova);
             assert_eq!(canonical.len(), NovaFoldingVerifyingKey::SERIALIZED_LEN);
-            let compressed =
-                NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical)
-                    .expect("vk compress");
+            let compressed = NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical)
+                .expect("vk compress");
             assert_eq!(compressed.len(), NovaFoldingVerifyingKey::COMPRESSED_LEN);
-            let decoded =
-                NovaFoldingVerifyingKey::from_compressed_bytes(&backend, &compressed)
-                    .expect("vk decompress");
+            let decoded = NovaFoldingVerifyingKey::from_compressed_bytes(&backend, &compressed)
+                .expect("vk decompress");
             assert_eq!(decoded, canonical);
         }
 
@@ -1353,8 +1337,7 @@ mod tests {
             ] {
                 let canonical = realistic_vk_bytes(variant);
                 let compressed =
-                    NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical)
-                        .unwrap();
+                    NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical).unwrap();
                 assert_eq!(canonical.len(), 359);
                 assert_eq!(compressed.len(), 199);
                 assert_eq!(canonical.len() - compressed.len(), 160);
@@ -1366,8 +1349,7 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_vk_bytes(FoldingVariant::HyperNova);
             let compressed =
-                NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical)
-                    .unwrap();
+                NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical).unwrap();
             // 7-byte header pass-through.
             assert_eq!(compressed[0..7], canonical[0..7]);
             // cs_digest: trailing 32 bytes pass-through.
@@ -1382,8 +1364,7 @@ mod tests {
         fn vk_decompress_rejects_wrong_length() {
             let backend = HostBackend::new();
             let too_short = vec![0u8; NovaFoldingVerifyingKey::COMPRESSED_LEN - 1];
-            let r =
-                NovaFoldingVerifyingKey::from_compressed_bytes(&backend, &too_short);
+            let r = NovaFoldingVerifyingKey::from_compressed_bytes(&backend, &too_short);
             assert!(matches!(r, Err(OnChainError::VerifyingKeyLengthMismatch)));
         }
 

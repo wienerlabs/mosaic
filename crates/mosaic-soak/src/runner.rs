@@ -60,9 +60,7 @@ fn discover_fixtures(dir: &Path) -> Result<Vec<Fixture>> {
         if !root.is_dir() {
             continue;
         }
-        for entry in fs::read_dir(&root)
-            .with_context(|| format!("reading {root:?}"))?
-        {
+        for entry in fs::read_dir(&root).with_context(|| format!("reading {root:?}"))? {
             let entry = entry?;
             let canonical = entry.path().join("canonical");
             let vk_path = canonical.join("vk.bin");
@@ -89,11 +87,7 @@ fn discover_fixtures(dir: &Path) -> Result<Vec<Fixture>> {
     Ok(out)
 }
 
-fn build_verify_proof_ix(
-    program_id: &Pubkey,
-    fixture: &Fixture,
-    tampered: bool,
-) -> Instruction {
+fn build_verify_proof_ix(program_id: &Pubkey, fixture: &Fixture, tampered: bool) -> Instruction {
     let mut proof = fixture.proof.clone();
     if tampered && !proof.is_empty() {
         proof[0] ^= 0x01;
@@ -212,7 +206,7 @@ pub async fn run_soak(cfg: SoakConfig) -> Result<SoakReport> {
             != ((tx_count - 1) as f64 / (1.0 / cfg.tampered_ratio).max(1.0)).floor() as u64;
 
         let cu_budget = match fixture.proof_system_id {
-            0x01 => 200_000, // Groth16
+            0x01 => 200_000,   // Groth16
             0x02 => 1_200_000, // PLONK
             _ => 400_000,
         };
@@ -223,7 +217,7 @@ pub async fn run_soak(cfg: SoakConfig) -> Result<SoakReport> {
                 eprintln!("mosaic-soak: get_latest_blockhash failed: {e}");
                 tokio::time::sleep(cfg.submit_interval).await;
                 continue;
-            }
+            },
         };
 
         let cu_ix = ComputeBudgetInstruction::set_compute_unit_limit(cu_budget);
@@ -290,7 +284,7 @@ pub async fn run_soak(cfg: SoakConfig) -> Result<SoakReport> {
                         }
                     }
                 }
-            }
+            },
             Err(e) => {
                 let err_text = format!("{e:?}");
                 if tampered && looks_like_documented_soundness_error(&err_text) {
@@ -303,7 +297,7 @@ pub async fn run_soak(cfg: SoakConfig) -> Result<SoakReport> {
                         "(rpc-side failure; no logs available)".to_string(),
                     );
                 }
-            }
+            },
         }
 
         if last_status_print.elapsed() >= Duration::from_secs(60) {

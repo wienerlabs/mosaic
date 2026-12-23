@@ -62,9 +62,8 @@ fn bench_nova_consistency_gate(c: &mut Criterion) {
 
     c.bench_function("nova_consistency_gate_host_honest", |b| {
         b.iter(|| {
-            let _ = verify_folding_consistency(
-                &backend, &g1, &zero, &g1, &zero, &zero, &g1, &g1, &r,
-            );
+            let _ =
+                verify_folding_consistency(&backend, &g1, &zero, &g1, &zero, &zero, &g1, &g1, &r);
         });
     });
 }
@@ -94,14 +93,8 @@ fn bench_halo2_lookup_gate(c: &mut Criterion) {
 
     // Arity-4 satisfying tuple — surfaces the cost growth from
     // additional θ-power computation + inner products.
-    let cols: alloc::vec::Vec<Fr> =
-        (0..4).map(|i| Fr::from(7u64 + i as u64)).collect();
-    let lookup_a4 = MultiColumnLookupEvals::try_new(
-        cols.clone(),
-        cols,
-        Fr::from(1u64),
-    )
-    .unwrap();
+    let cols: alloc::vec::Vec<Fr> = (0..4).map(|i| Fr::from(7u64 + i as u64)).collect();
+    let lookup_a4 = MultiColumnLookupEvals::try_new(cols.clone(), cols, Fr::from(1u64)).unwrap();
     c.bench_function("halo2_lookup_gate_host_arity_4_honest", |b| {
         b.iter(|| {
             let _ = verify_multi_column_lookup_identity(&lookup_a4, &theta);

@@ -23,10 +23,7 @@ use ark_relations::{
 };
 use ark_snark::SNARK;
 use ark_std::rand::{rngs::StdRng, SeedableRng};
-use mosaic_core::{
-    proof_system::ProofSystem,
-    syscall::host::HostBackend,
-};
+use mosaic_core::{proof_system::ProofSystem, syscall::host::HostBackend};
 use mosaic_groth16::Groth16Verifier;
 use mosaic_serde::arkworks::ArkworksCodec;
 
@@ -55,7 +52,11 @@ impl ConstraintSynthesizer<Fr> for MulCircuit {
 pub fn setup(seed: u64) -> (ProvingKey<Bn254>, ArkVk<Bn254>) {
     let mut rng = StdRng::seed_from_u64(seed);
     Groth16::<Bn254>::circuit_specific_setup(
-        MulCircuit { a: None, b: None, c: None },
+        MulCircuit {
+            a: None,
+            b: None,
+            c: None,
+        },
         &mut rng,
     )
     .expect("Groth16 setup")
@@ -69,7 +70,11 @@ pub fn prove(pk: &ProvingKey<Bn254>, a: u64, b: u64, seed: u64) -> ark_groth16::
     let c_fr = a_fr * b_fr;
     Groth16::<Bn254>::prove(
         pk,
-        MulCircuit { a: Some(a_fr), b: Some(b_fr), c: Some(c_fr) },
+        MulCircuit {
+            a: Some(a_fr),
+            b: Some(b_fr),
+            c: Some(c_fr),
+        },
         &mut rng,
     )
     .expect("Groth16 prove")
@@ -91,8 +96,8 @@ pub fn cross_verify(
 
     let backend = HostBackend::new();
     let verifier = Groth16Verifier::<_, false>::new(&backend);
-    let mosaic_ok = ProofSystem::verify(&verifier, &canonical_vk, &canonical_proof, &canonical_pi)
-        .is_ok();
+    let mosaic_ok =
+        ProofSystem::verify(&verifier, &canonical_vk, &canonical_proof, &canonical_pi).is_ok();
 
     (ark_ok, mosaic_ok)
 }

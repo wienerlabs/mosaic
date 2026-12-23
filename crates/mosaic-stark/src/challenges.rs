@@ -84,9 +84,7 @@ pub fn derive_challenges<B: SyscallBackend + ?Sized>(
     proof: &FriStarkProof<'_>,
 ) -> Result<StarkChallenges, OnChainError> {
     // ---- Round 1: alpha ----
-    let mut r1_acc: Vec<u8> = Vec::with_capacity(
-        32 + 16 + public_inputs_bytes.len() + DIGEST_LEN,
-    );
+    let mut r1_acc: Vec<u8> = Vec::with_capacity(32 + 16 + public_inputs_bytes.len() + DIGEST_LEN);
     r1_acc.extend_from_slice(&vk.air_hash);
     r1_acc.push(vk.field_id as u8);
     r1_acc.push(vk.log_blowup);
@@ -166,8 +164,7 @@ pub fn derive_layer_betas<B: SyscallBackend + ?Sized>(
         let hash = backend.sha256(&[query_seed, &idx_bytes, layer_root])?;
         // First 8 bytes LE as u64; reduce mod p.
         let raw = u64::from_le_bytes([
-            hash[0], hash[1], hash[2], hash[3],
-            hash[4], hash[5], hash[6], hash[7],
+            hash[0], hash[1], hash[2], hash[3], hash[4], hash[5], hash[6], hash[7],
         ]);
         // u64 mod p: at worst one subtraction since raw < 2^64 < 2p.
         let beta = if raw >= P_GOLDILOCKS {
@@ -263,8 +260,7 @@ pub fn derive_query_indices<B: SyscallBackend + ?Sized>(
         let hash = backend.sha256(&[seed, &counter])?;
         // Take the first 8 bytes of the hash as a u64, then mask.
         let raw = u64::from_le_bytes([
-            hash[0], hash[1], hash[2], hash[3],
-            hash[4], hash[5], hash[6], hash[7],
+            hash[0], hash[1], hash[2], hash[3], hash[4], hash[5], hash[6], hash[7],
         ]);
         out.push(raw & mask);
     }
@@ -294,20 +290,23 @@ mod tests {
         let ood_bytes = 10 * sizes::DIGEST_LEN; // dummy content length
         let final_bytes = 4 * sizes::DIGEST_LEN;
         let query_bytes = (num_q as usize) * 64;
-        let fri_openings_bytes =
-            (num_q as usize) * (num_fri as usize) * FRI_LAYER_OPENING_LEN;
+        let fri_openings_bytes = (num_q as usize) * (num_fri as usize) * FRI_LAYER_OPENING_LEN;
         // Session 15: auth paths sized by trace_log_height=16 +
         // log_blowup=1 = 17 depth below.
-        let auth_paths_bytes =
-            (num_q as usize) * (num_fri as usize) * 2 * 17 * sizes::DIGEST_LEN;
+        let auth_paths_bytes = (num_q as usize) * (num_fri as usize) * 2 * 17 * sizes::DIGEST_LEN;
         let total = sizes::FIXED_HEADER_LEN
             + 2 * sizes::DIGEST_LEN
             + (num_fri as usize) * sizes::DIGEST_LEN
-            + 4 + ood_bytes
-            + 4 + final_bytes
-            + 4 + query_bytes
-            + 4 + fri_openings_bytes
-            + 4 + auth_paths_bytes
+            + 4
+            + ood_bytes
+            + 4
+            + final_bytes
+            + 4
+            + query_bytes
+            + 4
+            + fri_openings_bytes
+            + 4
+            + auth_paths_bytes
             + sizes::POW_NONCE_LEN;
         let mut buf = vec![0u8; total];
         buf[0] = StarkFieldId::Goldilocks as u8;
@@ -316,7 +315,8 @@ mod tests {
         buf[4..6].copy_from_slice(&num_q.to_le_bytes());
         buf[6..8].copy_from_slice(&16u16.to_le_bytes());
         buf[8..12].copy_from_slice(&32u32.to_le_bytes());
-        let mut off = sizes::FIXED_HEADER_LEN + 2 * sizes::DIGEST_LEN
+        let mut off = sizes::FIXED_HEADER_LEN
+            + 2 * sizes::DIGEST_LEN
             + (num_fri as usize) * sizes::DIGEST_LEN;
         buf[off..off + 4].copy_from_slice(&(ood_bytes as u32).to_le_bytes());
         off += 4 + ood_bytes;
@@ -488,7 +488,10 @@ mod tests {
                 break;
             }
         }
-        assert!(found.is_some(), "brute-forcing 4 leading zero bits should succeed within 10k nonces");
+        assert!(
+            found.is_some(),
+            "brute-forcing 4 leading zero bits should succeed within 10k nonces"
+        );
     }
 
     // ---- has_leading_zero_bits unit tests ----

@@ -26,7 +26,7 @@ use anyhow::Result;
 use ark_serialize::CanonicalSerialize;
 use mosaic_demo_sudoku::{
     circuit::{ConstraintBreakdown, SudokuCircuit},
-    prover::{public_inputs, prove, setup, verify_arkworks, verify_mosaic, PROVE_SEED, SETUP_SEED},
+    prover::{prove, public_inputs, setup, verify_arkworks, verify_mosaic, PROVE_SEED, SETUP_SEED},
     puzzles::{validate, PUZZLE_INKALA_2010, SOLUTION_INKALA_2010},
 };
 use mosaic_serde::arkworks::ArkworksCodec;
@@ -194,7 +194,10 @@ fn main() -> Result<()> {
     let t = Instant::now();
     let ark_ok = verify_arkworks(&vk, &proof, &public);
     let verify_arkworks_ms = t.elapsed().as_millis();
-    eprintln!("  verify (arkworks): {verify_arkworks_ms} ms → {}", if ark_ok { "OK" } else { "REJECT" });
+    eprintln!(
+        "  verify (arkworks): {verify_arkworks_ms} ms → {}",
+        if ark_ok { "OK" } else { "REJECT" }
+    );
 
     // Convert to Mosaic canonical bytes (the same byte format
     // `mosaic-program` accepts on chain).
@@ -204,8 +207,7 @@ fn main() -> Result<()> {
 
     // Mosaic verifier on the canonical bytes — must accept.
     let t = Instant::now();
-    let mosaic_valid_result =
-        verify_mosaic(&canonical_vk, &canonical_proof, &canonical_pi);
+    let mosaic_valid_result = verify_mosaic(&canonical_vk, &canonical_proof, &canonical_pi);
     let verify_mosaic_valid_ms = t.elapsed().as_millis();
     eprintln!(
         "  verify (Mosaic, valid): {verify_mosaic_valid_ms} ms → {:?}",
@@ -228,9 +230,7 @@ fn main() -> Result<()> {
     );
 
     if !ark_ok || mosaic_valid_result.is_err() || mosaic_tampered_result.is_ok() {
-        anyhow::bail!(
-            "verifier divergence — investigate before publishing artifacts",
-        );
+        anyhow::bail!("verifier divergence — investigate before publishing artifacts",);
     }
 
     // ── Write .bin artifacts.
@@ -239,7 +239,10 @@ fn main() -> Result<()> {
 
     fs::write(out_dir.join("vk.bin"), &canonical_vk)?;
     fs::write(out_dir.join("proof_valid.bin"), &canonical_proof)?;
-    fs::write(out_dir.join("proof_tampered.bin"), &canonical_proof_tampered)?;
+    fs::write(
+        out_dir.join("proof_tampered.bin"),
+        &canonical_proof_tampered,
+    )?;
     fs::write(out_dir.join("public_inputs.bin"), &canonical_pi)?;
 
     // ── Build the evidence.json payload.
@@ -339,9 +342,7 @@ fn main() -> Result<()> {
     f.write_all(b"\n")?;
 
     eprintln!("mosaic-sudoku: wrote {} artifacts under {OUTPUT_DIR}", 5);
-    eprintln!(
-        "  → vk.bin, proof_valid.bin, proof_tampered.bin, public_inputs.bin, evidence.json",
-    );
+    eprintln!("  → vk.bin, proof_valid.bin, proof_tampered.bin, public_inputs.bin, evidence.json",);
     eprintln!(
         "  → constraint count: {}, clue count: {}",
         breakdown.total(),
@@ -381,9 +382,7 @@ fn maybe_run_plonk_comparison() -> Option<PlonkComparison> {
     let t = Instant::now();
     let outcome = ProofSystem::verify(&verifier, &vk, &proof, &pi);
     let verify_ms = t.elapsed().as_millis();
-    eprintln!(
-        "mosaic-sudoku: PLONK comparison — verify ({verify_ms} ms) → {outcome:?}",
-    );
+    eprintln!("mosaic-sudoku: PLONK comparison — verify ({verify_ms} ms) → {outcome:?}",);
 
     // Copy the .bin files into the public-served path.
     let dst = Path::new(PLONK_PUBLIC_DIR);
@@ -441,9 +440,7 @@ fn chrono_now_iso() -> String {
         .unwrap_or(0);
     // Very simple UTC formatter. Good enough for a provenance line.
     let (year, month, day, hour, minute, second) = unix_to_ymdhms(now as i64);
-    format!(
-        "{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z",
-    )
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z",)
 }
 
 fn unix_to_ymdhms(mut secs: i64) -> (i32, u32, u32, u32, u32, u32) {

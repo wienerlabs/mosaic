@@ -118,8 +118,7 @@ impl ConstraintSynthesizer<Fr> for SudokuCircuit {
             let mut prev: LinearCombination<Fr> = lc!() + v - (Fr::ONE, Variable::One);
 
             for k in 2u64..=9 {
-                let factor: LinearCombination<Fr> =
-                    lc!() + v - (Fr::from(k), Variable::One);
+                let factor: LinearCombination<Fr> = lc!() + v - (Fr::from(k), Variable::One);
                 let product_value = || -> Result<Fr, SynthesisError> {
                     let s = self
                         .solution
@@ -268,7 +267,9 @@ mod tests {
             clues: PUZZLE_INKALA_2010,
             solution: Some(SOLUTION_INKALA_2010),
         };
-        circuit.generate_constraints(cs.clone()).expect("synthesize");
+        circuit
+            .generate_constraints(cs.clone())
+            .expect("synthesize");
         assert!(cs.is_satisfied().unwrap(), "constraints must be satisfied");
         let num_constraints = cs.num_constraints();
         let expected = ConstraintBreakdown::SUDOKU_9X9.total();
@@ -288,7 +289,9 @@ mod tests {
             clues: PUZZLE_INKALA_2010,
             solution: Some(bad),
         };
-        circuit.generate_constraints(cs.clone()).expect("synthesize");
+        circuit
+            .generate_constraints(cs.clone())
+            .expect("synthesize");
         assert!(
             !cs.is_satisfied().unwrap(),
             "swapped-cell solution must NOT satisfy the constraints",

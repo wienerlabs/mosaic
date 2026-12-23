@@ -13,13 +13,13 @@ use crate::{
     canonical::{Groth16Proof, Groth16VerifyingKey},
     sizes::{FR_LEN, G1_LEN, G2_LEN},
 };
-use mosaic_zk_primitives::fr::lt_r;
 use alloc::vec::Vec;
 use mosaic_core::{
     proof_system::{ProofSystem, ProofSystemId},
     syscall::{AltBn128Op, InputEndianness, SyscallBackend},
     OnChainError,
 };
+use mosaic_zk_primitives::fr::lt_r;
 
 /// Verifier handle. Holds a backend reference; no other state.
 ///
@@ -218,11 +218,8 @@ pub fn verify_groth16_pairing_identity<B: SyscallBackend + ?Sized, const LE: boo
     pairing_input.extend_from_slice(proof_c);
     pairing_input.extend_from_slice(delta_g2);
 
-    let pairing_result = backend.alt_bn128_group_op(
-        AltBn128Op::Pairing,
-        endianness,
-        &pairing_input,
-    )?;
+    let pairing_result =
+        backend.alt_bn128_group_op(AltBn128Op::Pairing, endianness, &pairing_input)?;
 
     // Pairing syscall returns 32 bytes; the last byte is 0x01 on success.
     if pairing_result.len() != 32 || pairing_result[31] != 0x01 {
@@ -387,13 +384,13 @@ mod tests {
                     let mut out = alloc::vec![0u8; 32];
                     out[31] = self.verdict_byte;
                     Ok(out)
-                }
+                },
                 AltBn128Op::G1Add | AltBn128Op::G1Mul => {
                     // Identity G1 (64 bytes of zero) for any add/mul —
                     // the gate doesn't care about these in isolation,
                     // they're called on the caller's side (L computation).
                     Ok(alloc::vec![0u8; G1_LEN])
-                }
+                },
             }
         }
         fn alt_bn128_compression(
@@ -470,7 +467,9 @@ mod tests {
         let g1 = placeholder_g1();
         let g2 = placeholder_g2();
         for verdict in [0x00u8, 0x02, 0x42, 0x7F, 0xFE, 0xFF] {
-            let backend = ProgrammablePairingBackend { verdict_byte: verdict };
+            let backend = ProgrammablePairingBackend {
+                verdict_byte: verdict,
+            };
             let res = verify_groth16_pairing_identity::<_, false>(
                 &backend, &g1, &g2, &g1, &g1, &g1, &g2, &g2, &g2,
             );
@@ -527,7 +526,15 @@ mod tests {
         let g1 = placeholder_g1();
         let g2 = placeholder_g2();
         let res = verify_groth16_pairing_identity::<_, false>(
-            &WrongLengthBackend, &g1, &g2, &g1, &g1, &g1, &g2, &g2, &g2,
+            &WrongLengthBackend,
+            &g1,
+            &g2,
+            &g1,
+            &g1,
+            &g1,
+            &g2,
+            &g2,
+            &g2,
         );
         assert!(
             matches!(res, Err(OnChainError::PairingCheckFailed)),
@@ -575,7 +582,15 @@ mod tests {
         let g1 = placeholder_g1();
         let g2 = placeholder_g2();
         let res = verify_groth16_pairing_identity::<_, false>(
-            &FailingBackend, &g1, &g2, &g1, &g1, &g1, &g2, &g2, &g2,
+            &FailingBackend,
+            &g1,
+            &g2,
+            &g1,
+            &g1,
+            &g1,
+            &g2,
+            &g2,
+            &g2,
         );
         assert!(
             matches!(res, Err(OnChainError::AltBn128SyscallFailed)),

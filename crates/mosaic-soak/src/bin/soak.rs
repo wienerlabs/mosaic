@@ -60,16 +60,16 @@ async fn main() -> ExitCode {
                 }
                 config_path = Some(PathBuf::from(&args[i + 1]));
                 i += 2;
-            }
+            },
             "-h" | "--help" => {
                 print_usage();
                 return ExitCode::SUCCESS;
-            }
+            },
             other => {
                 eprintln!("mosaic-soak: unknown argument '{other}'");
                 print_usage();
                 return ExitCode::from(1);
-            }
+            },
         }
     }
     let config_path = match config_path {
@@ -78,7 +78,7 @@ async fn main() -> ExitCode {
             eprintln!("mosaic-soak: --config <path> required");
             print_usage();
             return ExitCode::from(1);
-        }
+        },
     };
 
     match real_main(&config_path).await {
@@ -86,7 +86,7 @@ async fn main() -> ExitCode {
         Err(e) => {
             eprintln!("mosaic-soak: {e:#}");
             ExitCode::from(2)
-        }
+        },
     }
 }
 

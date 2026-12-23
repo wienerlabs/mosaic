@@ -22,10 +22,7 @@ use ark_relations::{
 };
 use ark_snark::SNARK;
 use ark_std::rand::{rngs::StdRng, SeedableRng};
-use mosaic_core::{
-    proof_system::ProofSystem,
-    syscall::host::HostBackend,
-};
+use mosaic_core::{proof_system::ProofSystem, syscall::host::HostBackend};
 use mosaic_groth16::Groth16Verifier;
 use mosaic_serde::arkworks::ArkworksCodec;
 
@@ -49,7 +46,11 @@ impl ConstraintSynthesizer<Fr> for MulCircuit {
 fn setup(seed: u64) -> (ProvingKey<Bn254>, ArkVk<Bn254>) {
     let mut rng = StdRng::seed_from_u64(seed);
     Groth16::<Bn254>::circuit_specific_setup(
-        MulCircuit { a: None, b: None, c: None },
+        MulCircuit {
+            a: None,
+            b: None,
+            c: None,
+        },
         &mut rng,
     )
     .expect("setup")
@@ -61,7 +62,11 @@ fn prove(pk: &ProvingKey<Bn254>, a: u64, b: u64, seed: u64) -> ark_groth16::Proo
     let b_fr = Fr::from(b);
     Groth16::<Bn254>::prove(
         pk,
-        MulCircuit { a: Some(a_fr), b: Some(b_fr), c: Some(a_fr * b_fr) },
+        MulCircuit {
+            a: Some(a_fr),
+            b: Some(b_fr),
+            c: Some(a_fr * b_fr),
+        },
         &mut rng,
     )
     .expect("prove")
@@ -99,8 +104,7 @@ fn batch_agrees_with_loop_for_n_equals_1() {
         ProofSystem::verify(&v, &vk, p, pi).expect("single-proof verify");
     }
     // Batch path.
-    ProofSystem::batch_verify(&v, &vk, &as_refs(&proofs), &as_refs(&pis))
-        .expect("batch verify");
+    ProofSystem::batch_verify(&v, &vk, &as_refs(&proofs), &as_refs(&pis)).expect("batch verify");
 }
 
 #[test]

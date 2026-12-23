@@ -108,17 +108,14 @@ fn bench_groth16_proof_round_trip(c: &mut Criterion) {
 
     c.bench_function("groth16_proof_compress_host", |b| {
         b.iter(|| {
-            let _ = Groth16Proof::compress_from_canonical_bytes(&backend, &canonical)
-                .unwrap();
+            let _ = Groth16Proof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
         });
     });
 
-    let compressed =
-        Groth16Proof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
+    let compressed = Groth16Proof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
     c.bench_function("groth16_proof_decompress_host", |b| {
         b.iter(|| {
-            let _ = Groth16Proof::decompress_to_canonical_bytes(&backend, &compressed)
-                .unwrap();
+            let _ = Groth16Proof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
         });
     });
 }
@@ -146,15 +143,14 @@ fn bench_groth16_vk_round_trip(c: &mut Criterion) {
     let compressed = vk.to_compressed_bytes(&backend).unwrap();
     c.bench_function("groth16_vk_decompress_host_ic_3", |b| {
         b.iter(|| {
-            let _ = Groth16VerifyingKey::from_compressed_bytes(&backend, &compressed)
-                .unwrap();
+            let _ = Groth16VerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
         });
     });
 }
 
 fn bench_plonk_proof_round_trip(c: &mut Criterion) {
-    use mosaic_plonk::canonical::PlonkProof;
     use mosaic_plonk::canonical::sizes;
+    use mosaic_plonk::canonical::PlonkProof;
 
     let backend = HostBackend::new();
     let g1_gen = mosaic_zk_primitives::g1_consts::g1_generator_bytes();
@@ -166,17 +162,14 @@ fn bench_plonk_proof_round_trip(c: &mut Criterion) {
 
     c.bench_function("plonk_proof_compress_host", |b| {
         b.iter(|| {
-            let _ = PlonkProof::compress_from_canonical_bytes(&backend, &canonical)
-                .unwrap();
+            let _ = PlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
         });
     });
 
-    let compressed =
-        PlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
+    let compressed = PlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
     c.bench_function("plonk_proof_decompress_host", |b| {
         b.iter(|| {
-            let _ = PlonkProof::decompress_to_canonical_bytes(&backend, &compressed)
-                .unwrap();
+            let _ = PlonkProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
         });
     });
 }
@@ -214,9 +207,7 @@ fn bench_plonk_vk_round_trip(c: &mut Criterion) {
     let compressed = vk.to_compressed_bytes(&backend).unwrap();
     c.bench_function("plonk_vk_decompress_host", |b| {
         b.iter(|| {
-            let _ =
-                PlonkVerifyingKey::from_compressed_bytes(&backend, &compressed)
-                    .unwrap();
+            let _ = PlonkVerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
         });
     });
 }
@@ -260,8 +251,7 @@ fn bench_halo2_vk_round_trip(c: &mut Criterion) {
     let compressed = vk.to_compressed_bytes(&backend).unwrap();
     c.bench_function("halo2_vk_decompress_host_2_fixed_5_perm", |b| {
         b.iter(|| {
-            let _ = Halo2KzgVerifyingKey::from_compressed_bytes(&backend, &compressed)
-                .unwrap();
+            let _ = Halo2KzgVerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
         });
     });
 }
@@ -311,18 +301,14 @@ fn bench_halo2_proof_round_trip(c: &mut Criterion) {
 
     c.bench_function("halo2_proof_compress_host_5_advice_3_quot", |b| {
         b.iter(|| {
-            let _ = Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical)
-                .unwrap();
+            let _ = Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
         });
     });
 
-    let compressed =
-        Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
+    let compressed = Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
     c.bench_function("halo2_proof_decompress_host_5_advice_3_quot", |b| {
         b.iter(|| {
-            let _ =
-                Halo2KzgProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .unwrap();
+            let _ = Halo2KzgProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
         });
     });
 }
@@ -344,11 +330,8 @@ fn bench_hyperplonk_proof_round_trip(c: &mut Criterion) {
     // Realistic HyperPlonk proof at sumcheck_rounds = 10 (= 2^10 circuit).
     let rounds: u32 = 10;
     let polys_len = (rounds as usize) * sizes::SUMCHECK_POLY_LEN;
-    let total = 4 * sizes::G1_LEN
-        + 4
-        + polys_len
-        + sizes::FINAL_EVALS * sizes::FR_LEN
-        + sizes::G1_LEN;
+    let total =
+        4 * sizes::G1_LEN + 4 + polys_len + sizes::FINAL_EVALS * sizes::FR_LEN + sizes::G1_LEN;
     let mut canonical = vec![0u8; total];
     let mut o = 0;
     for _ in 0..4 {
@@ -361,19 +344,14 @@ fn bench_hyperplonk_proof_round_trip(c: &mut Criterion) {
 
     c.bench_function("hyperplonk_proof_compress_host_r10", |b| {
         b.iter(|| {
-            let _ =
-                HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .unwrap();
+            let _ = HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
         });
     });
 
-    let compressed =
-        HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
+    let compressed = HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
     c.bench_function("hyperplonk_proof_decompress_host_r10", |b| {
         b.iter(|| {
-            let _ =
-                HyperPlonkProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .unwrap();
+            let _ = HyperPlonkProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
         });
     });
 }
@@ -405,18 +383,14 @@ fn bench_hyperplonk_vk_round_trip(c: &mut Criterion) {
 
     c.bench_function("hyperplonk_vk_compress_host", |b| {
         b.iter(|| {
-            let _ =
-                HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical)
-                    .unwrap();
+            let _ = HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical).unwrap();
         });
     });
 
-    let compressed =
-        HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical).unwrap();
+    let compressed = HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical).unwrap();
     c.bench_function("hyperplonk_vk_decompress_host", |b| {
         b.iter(|| {
-            let _ = HyperPlonkVerifyingKey::from_compressed_bytes(&backend, &compressed)
-                .unwrap();
+            let _ = HyperPlonkVerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
         });
     });
 }
@@ -465,19 +439,14 @@ fn bench_nova_proof_round_trip(c: &mut Criterion) {
 
     c.bench_function("nova_proof_compress_host_default_shape", |b| {
         b.iter(|| {
-            let _ =
-                NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .unwrap();
+            let _ = NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
         });
     });
 
-    let compressed =
-        NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
+    let compressed = NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
     c.bench_function("nova_proof_decompress_host_default_shape", |b| {
         b.iter(|| {
-            let _ =
-                NovaFoldingProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .unwrap();
+            let _ = NovaFoldingProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
         });
     });
 }
@@ -503,19 +472,14 @@ fn bench_nova_vk_round_trip(c: &mut Criterion) {
 
     c.bench_function("nova_vk_compress_host", |b| {
         b.iter(|| {
-            let _ =
-                NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical)
-                    .unwrap();
+            let _ = NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical).unwrap();
         });
     });
 
-    let compressed =
-        NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical).unwrap();
+    let compressed = NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical).unwrap();
     c.bench_function("nova_vk_decompress_host", |b| {
         b.iter(|| {
-            let _ =
-                NovaFoldingVerifyingKey::from_compressed_bytes(&backend, &compressed)
-                    .unwrap();
+            let _ = NovaFoldingVerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
         });
     });
 }

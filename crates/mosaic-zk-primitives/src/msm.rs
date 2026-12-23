@@ -719,11 +719,7 @@ mod tests {
         // Perturb one byte of the y coordinate so the point leaves the curve.
         g2[100] ^= 0x01;
         let input = pairing_input_with_g2(&g2);
-        let r = backend.alt_bn128_group_op(
-            AltBn128Op::Pairing,
-            InputEndianness::BigEndian,
-            &input,
-        );
+        let r = backend.alt_bn128_group_op(AltBn128Op::Pairing, InputEndianness::BigEndian, &input);
         assert!(
             matches!(
                 r,
@@ -763,11 +759,7 @@ mod tests {
         let g2 = crate::g1_consts::g2_affine_to_canonical(&p);
         let input = pairing_input_with_g2(&g2);
         let backend = HostBackend::new();
-        let r = backend.alt_bn128_group_op(
-            AltBn128Op::Pairing,
-            InputEndianness::BigEndian,
-            &input,
-        );
+        let r = backend.alt_bn128_group_op(AltBn128Op::Pairing, InputEndianness::BigEndian, &input);
         assert!(
             matches!(r, Err(OnChainError::PointNotOnCurve)),
             "on-curve but wrong-subgroup G2 must be rejected by the subgroup \

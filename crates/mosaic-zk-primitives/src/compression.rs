@@ -210,11 +210,8 @@ mod tests {
     fn g1_helper_composition_matches_identity_function() {
         let backend = HostBackend::new();
         let g1 = g1_generator();
-        let identity_via_compose = decompress_g1(
-            &backend,
-            &compress_g1(&backend, &g1).unwrap(),
-        )
-        .unwrap();
+        let identity_via_compose =
+            decompress_g1(&backend, &compress_g1(&backend, &g1).unwrap()).unwrap();
         assert_eq!(identity_via_compose, g1);
     }
 
@@ -232,7 +229,7 @@ mod tests {
         let r = decompress_g1(&backend, &c);
         match r {
             Ok(d) => assert_ne!(d, g1, "tampered compressed must not decompress to original"),
-            Err(_) => { /* rejected outright is also acceptable */ }
+            Err(_) => { /* rejected outright is also acceptable */ },
         }
     }
 }

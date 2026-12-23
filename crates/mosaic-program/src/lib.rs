@@ -230,11 +230,9 @@ fn handle_verify_compressed_proof(data: &[u8]) -> ProgramResult {
                 Groth16VerifyingKey::from_compressed_bytes(&backend, &payload.compressed_vk)
                     .map_err(ProgramError::from)?;
             let vk = vk_struct.to_bytes();
-            let proof = Groth16Proof::decompress_to_canonical_bytes(
-                &backend,
-                &payload.compressed_proof,
-            )
-            .map_err(ProgramError::from)?;
+            let proof =
+                Groth16Proof::decompress_to_canonical_bytes(&backend, &payload.compressed_proof)
+                    .map_err(ProgramError::from)?;
             (vk, proof)
         },
         ProofSystemId::PlonkKzgBn254 => {
@@ -253,11 +251,9 @@ fn handle_verify_compressed_proof(data: &[u8]) -> ProgramResult {
             let vk =
                 HyperPlonkVerifyingKey::from_compressed_bytes(&backend, &payload.compressed_vk)
                     .map_err(ProgramError::from)?;
-            let proof = HyperPlonkProof::decompress_to_canonical_bytes(
-                &backend,
-                &payload.compressed_proof,
-            )
-            .map_err(ProgramError::from)?;
+            let proof =
+                HyperPlonkProof::decompress_to_canonical_bytes(&backend, &payload.compressed_proof)
+                    .map_err(ProgramError::from)?;
             (vk, proof)
         },
         ProofSystemId::Halo2KzgBn254 => {
@@ -266,11 +262,9 @@ fn handle_verify_compressed_proof(data: &[u8]) -> ProgramResult {
                 Halo2KzgVerifyingKey::from_compressed_bytes(&backend, &payload.compressed_vk)
                     .map_err(ProgramError::from)?;
             let vk = vk_struct.to_bytes();
-            let proof = Halo2KzgProof::decompress_to_canonical_bytes(
-                &backend,
-                &payload.compressed_proof,
-            )
-            .map_err(ProgramError::from)?;
+            let proof =
+                Halo2KzgProof::decompress_to_canonical_bytes(&backend, &payload.compressed_proof)
+                    .map_err(ProgramError::from)?;
             (vk, proof)
         },
         ProofSystemId::NovaFolding | ProofSystemId::ProtoStarFolding => {

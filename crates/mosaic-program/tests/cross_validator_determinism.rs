@@ -419,7 +419,10 @@ async fn intra_persona_repeat_determinism() {
     }
 
     let first = seen[0];
-    assert!(first.accepted, "groth16_valid should accept on modern mainnet");
+    assert!(
+        first.accepted,
+        "groth16_valid should accept on modern mainnet"
+    );
     for (i, obs) in seen.iter().enumerate() {
         assert_eq!(
             *obs, first,
@@ -462,7 +465,10 @@ async fn plonk_cu_stable_across_error_code_features() {
     let (b2, p2, h2) = boot(&without_simd).await;
     let o2 = observe(&b2, &p2, h2, w.cu_limit, w.psid, &w.vk, &w.proof, &w.pi).await;
 
-    assert!(o1.accepted && o2.accepted, "plonk_valid should accept on both");
+    assert!(
+        o1.accepted && o2.accepted,
+        "plonk_valid should accept on both"
+    );
     assert_eq!(
         o1.cu, o2.cu,
         "PLONK CU changed with SIMD-0129 error-code simplification: {:?} vs {:?}",

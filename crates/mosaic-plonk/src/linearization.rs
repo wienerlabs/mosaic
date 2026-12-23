@@ -569,10 +569,8 @@ mod tests {
                     let mut out = alloc::vec![0u8; 32];
                     out[31] = self.verdict_byte;
                     Ok(out)
-                }
-                AltBn128Op::G1Add | AltBn128Op::G1Mul => {
-                    Ok(alloc::vec![0u8; G1_LEN])
-                }
+                },
+                AltBn128Op::G1Add | AltBn128Op::G1Mul => Ok(alloc::vec![0u8; G1_LEN]),
             }
         }
         fn alt_bn128_compression(
@@ -630,7 +628,9 @@ mod tests {
         let a1 = [0u8; 64];
         let b1 = [0u8; 64];
         for verdict in [0x00u8, 0x02, 0x42, 0x7F, 0xFE, 0xFF] {
-            let backend = ProgrammablePairingBackend { verdict_byte: verdict };
+            let backend = ProgrammablePairingBackend {
+                verdict_byte: verdict,
+            };
             let res = verify_plonk_pairing_identity(&backend, &vk, &a1, &b1);
             assert!(
                 matches!(res, Err(OnChainError::PairingCheckFailed)),
@@ -743,7 +743,9 @@ mod tests {
     #[test]
     fn audit_gate_equivalent_to_verify_pairing() {
         for verdict in [0x00u8, 0x01, 0x42, 0xFF] {
-            let backend = ProgrammablePairingBackend { verdict_byte: verdict };
+            let backend = ProgrammablePairingBackend {
+                verdict_byte: verdict,
+            };
             let vk = dummy_vk();
             let a1 = [0u8; 64];
             let b1 = [0u8; 64];

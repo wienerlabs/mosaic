@@ -270,11 +270,7 @@ mod tests {
         // p(t) = 2 + 3·t + 4·t². Split into even (2 + 4·t²) and odd (3·t).
         // f_even(x²) = 2 + 4·x². f_odd(x²) = 3 (constant).
         // Fold at β: (2 + 4·x²) + β·3.
-        let coeffs = [
-            Goldilocks::new(2),
-            Goldilocks::new(3),
-            Goldilocks::new(4),
-        ];
+        let coeffs = [Goldilocks::new(2), Goldilocks::new(3), Goldilocks::new(4)];
         for x_val in [5u64, 13, 100, 999] {
             for beta_val in [2u64, 17, 42] {
                 let x = Goldilocks::new(x_val);
@@ -315,12 +311,8 @@ mod tests {
         // c_1 + c_3·x² + c_5·x⁴.
         let x_sq = x.mul(x);
         let x_4 = x_sq.mul(x_sq);
-        let f_e_x_sq = coeffs[0]
-            .add(coeffs[2].mul(x_sq))
-            .add(coeffs[4].mul(x_4));
-        let f_o_x_sq = coeffs[1]
-            .add(coeffs[3].mul(x_sq))
-            .add(coeffs[5].mul(x_4));
+        let f_e_x_sq = coeffs[0].add(coeffs[2].mul(x_sq)).add(coeffs[4].mul(x_4));
+        let f_o_x_sq = coeffs[1].add(coeffs[3].mul(x_sq)).add(coeffs[5].mul(x_4));
         let expected = f_e_x_sq.add(beta.mul(f_o_x_sq));
 
         let f_x = eval_poly(&coeffs, x);
@@ -432,7 +424,10 @@ mod tests {
 
         // Swapped:
         let swap_check = fold_relation_holds(f_neg_x, f_x, f_next, beta, x).unwrap();
-        assert_eq!(swap_check, false, "swapping f(x)/f(-x) should fail the relation");
+        assert_eq!(
+            swap_check, false,
+            "swapping f(x)/f(-x) should fail the relation"
+        );
     }
 
     // ---- verify_fold_chain ----
@@ -453,8 +448,7 @@ mod tests {
         let f_x = Goldilocks::new(100);
         let f_neg_x = Goldilocks::new(50);
 
-        let (final_x, final_v) =
-            verify_fold_chain(&[(f_x, f_neg_x)], &[beta], x).unwrap();
+        let (final_x, final_v) = verify_fold_chain(&[(f_x, f_neg_x)], &[beta], x).unwrap();
         let expected_v = compute_next_layer_value(f_x, f_neg_x, beta, x).unwrap();
         assert_eq!(final_v, expected_v);
         // final_x = x² after one fold step.
@@ -495,13 +489,15 @@ mod tests {
         let f1_c1 = Goldilocks::new(5).add(beta_0.mul(Goldilocks::new(3)));
         let x_sq = x.mul(x);
         let f1_at_x_sq = f1_c0.add(f1_c1.mul(x_sq));
-        assert_eq!(f1_x, f1_at_x_sq, "layer-1 fold should match symbolic f_1(x²)");
+        assert_eq!(
+            f1_x, f1_at_x_sq,
+            "layer-1 fold should match symbolic f_1(x²)"
+        );
         let f1_neg_x_sq = f1_c0.add(f1_c1.mul(x_sq.neg()));
 
         let layer_evals = [(f0_x, f0_neg_x), (f1_x, f1_neg_x_sq)];
         let betas = [beta_0, beta_1];
-        let (final_x, final_v) =
-            verify_fold_chain(&layer_evals, &betas, x).unwrap();
+        let (final_x, final_v) = verify_fold_chain(&layer_evals, &betas, x).unwrap();
 
         // Expected final value: f_2(x⁴) = f_1_e(x⁴) + β_1 · f_1_o(x⁴).
         // f_1_e(X²) = 7 + 2β_0 (constant),  f_1_o(X²) = 5 + 3β_0 (constant).
@@ -535,10 +531,7 @@ mod tests {
         let real_f1_x = compute_next_layer_value(f0_x, f0_neg_x, beta_0, x).unwrap();
         let tampered_f1_x = real_f1_x.add(Goldilocks::one());
 
-        let layer_evals = [
-            (f0_x, f0_neg_x),
-            (tampered_f1_x, Goldilocks::new(99)),
-        ];
+        let layer_evals = [(f0_x, f0_neg_x), (tampered_f1_x, Goldilocks::new(99))];
         let betas = [beta_0, beta_1];
         let r = verify_fold_chain(&layer_evals, &betas, x);
         assert!(
@@ -562,7 +555,10 @@ mod tests {
         let layer_evals: alloc::vec::Vec<(Goldilocks, Goldilocks)> =
             core::iter::repeat((c, c)).take(betas.len()).collect();
         let (_, final_v) = verify_fold_chain(&layer_evals, &betas, x).unwrap();
-        assert_eq!(final_v, c, "constant poly should fold to itself through any β chain");
+        assert_eq!(
+            final_v, c,
+            "constant poly should fold to itself through any β chain"
+        );
     }
 
     #[test]
@@ -812,10 +808,7 @@ mod tests {
 
         // Tamper the layer-1 sibling opening — `f1_neg_x_sq` becomes
         // `f1_neg_x_sq + 1`, breaking the layer-2 fold consistency.
-        let bad_layer_evals = [
-            (f0_x, f0_neg_x),
-            (f1_x, f1_neg_x_sq.add(Goldilocks::one())),
-        ];
+        let bad_layer_evals = [(f0_x, f0_neg_x), (f1_x, f1_neg_x_sq.add(Goldilocks::one()))];
         let betas = [beta_0, beta_1];
         let res = verify_fri_query(&bad_layer_evals, &betas, x, &final_poly_bytes);
         assert!(
@@ -833,8 +826,7 @@ mod tests {
         let layer_evals = [(Goldilocks::one(), Goldilocks::one())];
         let betas: [Goldilocks; 0] = [];
         let final_poly_bytes = coeffs_to_le_bytes(&[Goldilocks::zero()]);
-        let res =
-            verify_fri_query(&layer_evals, &betas, Goldilocks::new(13), &final_poly_bytes);
+        let res = verify_fri_query(&layer_evals, &betas, Goldilocks::new(13), &final_poly_bytes);
         assert!(
             matches!(res, Err(OnChainError::ProofLengthMismatch)),
             "len mismatch must propagate, not collapse to VerificationFailed; got {res:?}",
@@ -857,8 +849,7 @@ mod tests {
         // A non-zero final poly value mismatches the chain's zero seed
         // → reject.
         let bad_final = coeffs_to_le_bytes(&[Goldilocks::one()]);
-        let res =
-            verify_fri_query(&layer_evals, &betas, Goldilocks::new(7), &bad_final);
+        let res = verify_fri_query(&layer_evals, &betas, Goldilocks::new(7), &bad_final);
         assert!(
             matches!(res, Err(OnChainError::VerificationFailed)),
             "zero-layer + non-zero final poly must reject; got {res:?}",

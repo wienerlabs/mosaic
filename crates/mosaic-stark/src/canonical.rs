@@ -217,12 +217,16 @@ impl<'a> FriStarkProof<'a> {
         if self.query_responses.len() != expected_len {
             return None;
         }
-        Some(self.query_responses.chunks_exact(per_query).map(move |chunk| {
-            let (trace, constraint) = chunk.split_at(single_len);
-            let (t_leaf, t_path) = trace.split_at(DIGEST_LEN);
-            let (c_leaf, c_path) = constraint.split_at(DIGEST_LEN);
-            (t_leaf, t_path, c_leaf, c_path)
-        }))
+        Some(
+            self.query_responses
+                .chunks_exact(per_query)
+                .map(move |chunk| {
+                    let (trace, constraint) = chunk.split_at(single_len);
+                    let (t_leaf, t_path) = trace.split_at(DIGEST_LEN);
+                    let (c_leaf, c_path) = constraint.split_at(DIGEST_LEN);
+                    (t_leaf, t_path, c_leaf, c_path)
+                }),
+        )
     }
 
     /// Parse a canonical FRI-STARK proof. Performs bounds + sanity
@@ -365,9 +369,8 @@ impl<'a> FriStarkProof<'a> {
     pub fn fri_layer_opening_iter(
         &self,
     ) -> Option<impl Iterator<Item = (&'a [u8], &'a [u8])> + '_> {
-        let expected = (self.num_queries as usize)
-            * (self.num_fri_layers as usize)
-            * FRI_LAYER_OPENING_LEN;
+        let expected =
+            (self.num_queries as usize) * (self.num_fri_layers as usize) * FRI_LAYER_OPENING_LEN;
         if self.fri_layer_openings.len() != expected {
             return None;
         }
@@ -392,20 +395,11 @@ impl<'a> FriStarkProof<'a> {
 
 /// Read a u32-length-prefixed variable section from the buffer. Advances
 /// offset past the length prefix and the payload.
-fn read_var_tail(
-    bytes: &[u8],
-    off: usize,
-    max_len: u32,
-) -> Result<(&[u8], usize), OnChainError> {
+fn read_var_tail(bytes: &[u8], off: usize, max_len: u32) -> Result<(&[u8], usize), OnChainError> {
     if bytes.len() < off + 4 {
         return Err(OnChainError::ProofLengthMismatch);
     }
-    let len = u32::from_le_bytes([
-        bytes[off],
-        bytes[off + 1],
-        bytes[off + 2],
-        bytes[off + 3],
-    ]);
+    let len = u32::from_le_bytes([bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]]);
     if len > max_len {
         return Err(OnChainError::ProofLengthMismatch);
     }
@@ -514,19 +508,21 @@ mod tests {
             (num_queries as usize) * (num_fri_layers as usize) * FRI_LAYER_OPENING_LEN;
 
         let depth = (trace_log_height as usize) + 1; // log_blowup=1 below
-        let auth_paths_bytes = (num_queries as usize)
-            * (num_fri_layers as usize)
-            * 2
-            * depth
-            * DIGEST_LEN;
+        let auth_paths_bytes =
+            (num_queries as usize) * (num_fri_layers as usize) * 2 * depth * DIGEST_LEN;
         let total = FIXED_HEADER_LEN
             + 2 * DIGEST_LEN
             + (num_fri_layers as usize) * DIGEST_LEN
-            + 4 + ood_bytes
-            + 4 + final_bytes
-            + 4 + query_bytes
-            + 4 + fri_openings_bytes
-            + 4 + auth_paths_bytes
+            + 4
+            + ood_bytes
+            + 4
+            + final_bytes
+            + 4
+            + query_bytes
+            + 4
+            + fri_openings_bytes
+            + 4
+            + auth_paths_bytes
             + POW_NONCE_LEN;
 
         let mut buf = vec![0u8; total];
@@ -598,7 +594,13 @@ mod tests {
 
     #[test]
     fn proof_rejects_excessive_fri_layers() {
-        let buf = proof_bytes(StarkFieldId::Goldilocks, sizes::MAX_FRI_LAYERS + 1, 10, 10, 4);
+        let buf = proof_bytes(
+            StarkFieldId::Goldilocks,
+            sizes::MAX_FRI_LAYERS + 1,
+            10,
+            10,
+            4,
+        );
         assert!(matches!(
             FriStarkProof::from_bytes(&buf),
             Err(OnChainError::ProofLengthMismatch),
@@ -620,8 +622,7 @@ mod tests {
         let mut buf = proof_bytes(StarkFieldId::Goldilocks, 4, 10, 10, 4);
         // Overwrite first var-tail length prefix with max+1.
         let prefix_off = FIXED_HEADER_LEN + 2 * DIGEST_LEN + 4 * DIGEST_LEN;
-        buf[prefix_off..prefix_off + 4]
-            .copy_from_slice(&(sizes::MAX_TAIL_LEN + 1).to_le_bytes());
+        buf[prefix_off..prefix_off + 4].copy_from_slice(&(sizes::MAX_TAIL_LEN + 1).to_le_bytes());
         assert!(matches!(
             FriStarkProof::from_bytes(&buf),
             Err(OnChainError::ProofLengthMismatch),

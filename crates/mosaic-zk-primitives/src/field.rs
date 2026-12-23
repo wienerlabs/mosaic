@@ -571,7 +571,10 @@ mod tests {
     #[test]
     fn root_of_unity_2k_matches_test_oracle() {
         for k in 1..=20u32 {
-            assert_eq!(root_of_unity_2k(k).unwrap(), find_primitive_nth_root(1 << k));
+            assert_eq!(
+                root_of_unity_2k(k).unwrap(),
+                find_primitive_nth_root(1 << k)
+            );
         }
     }
 

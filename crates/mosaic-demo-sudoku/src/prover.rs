@@ -27,7 +27,10 @@ pub const PROVE_SEED: u64 = 0xB16B_00B5_DEAD_C0DEu64;
 /// given `SETUP_SEED` + circuit shape.
 pub fn setup(clues: Grid) -> (ProvingKey<Bn254>, ArkVk<Bn254>) {
     let mut rng = StdRng::seed_from_u64(SETUP_SEED);
-    let circuit = SudokuCircuit { clues, solution: None };
+    let circuit = SudokuCircuit {
+        clues,
+        solution: None,
+    };
     Groth16::<Bn254>::circuit_specific_setup(circuit, &mut rng)
         .expect("Groth16 setup must succeed for a well-formed circuit")
 }
@@ -35,13 +38,12 @@ pub fn setup(clues: Grid) -> (ProvingKey<Bn254>, ArkVk<Bn254>) {
 /// Generate a Groth16 proof of knowledge of `solution` for the given
 /// puzzle. The public input vector is the 81 clue values in
 /// row-major order, each lifted to Fr.
-pub fn prove(
-    pk: &ProvingKey<Bn254>,
-    clues: Grid,
-    solution: Grid,
-) -> ArkProof<Bn254> {
+pub fn prove(pk: &ProvingKey<Bn254>, clues: Grid, solution: Grid) -> ArkProof<Bn254> {
     let mut rng = StdRng::seed_from_u64(PROVE_SEED);
-    let circuit = SudokuCircuit { clues, solution: Some(solution) };
+    let circuit = SudokuCircuit {
+        clues,
+        solution: Some(solution),
+    };
     Groth16::<Bn254>::prove(pk, circuit, &mut rng)
         .expect("Groth16 prove must succeed when the witness satisfies")
 }
@@ -55,11 +57,7 @@ pub fn public_inputs(clues: Grid) -> Vec<Fr> {
 /// Verify with arkworks' reference verifier. Returns `true` iff the
 /// proof is accepted.
 #[must_use]
-pub fn verify_arkworks(
-    vk: &ArkVk<Bn254>,
-    proof: &ArkProof<Bn254>,
-    public: &[Fr],
-) -> bool {
+pub fn verify_arkworks(vk: &ArkVk<Bn254>, proof: &ArkProof<Bn254>, public: &[Fr]) -> bool {
     Groth16::<Bn254>::verify(vk, public, proof).unwrap_or(false)
 }
 
@@ -77,7 +75,12 @@ pub fn verify_mosaic(
     use mosaic_groth16::Groth16Verifier;
     let backend = HostBackend::new();
     let verifier = Groth16Verifier::<_, false>::new(&backend);
-    ProofSystem::verify(&verifier, canonical_vk, canonical_proof, canonical_public_inputs)
+    ProofSystem::verify(
+        &verifier,
+        canonical_vk,
+        canonical_proof,
+        canonical_public_inputs,
+    )
 }
 
 #[cfg(test)]

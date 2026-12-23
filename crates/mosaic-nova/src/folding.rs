@@ -446,8 +446,7 @@ mod tests {
         let zero_t = [0u8; 64];
         for r_val in [1u64, 7, 42, 1234, u64::MAX / 2] {
             let r = Fr::from(r_val);
-            let two_term =
-                folded_commitment_two_term(&backend, &g1, &g1, &r).expect("two-term ok");
+            let two_term = folded_commitment_two_term(&backend, &g1, &g1, &r).expect("two-term ok");
             let three_term = folded_commitment_from_fold(&backend, &g1, &g1, &zero_t, &r)
                 .expect("three-term ok");
             assert_eq!(
@@ -487,9 +486,7 @@ mod tests {
         let g1 = g1_generator_bytes();
         let zero = [0u8; 64];
         let r = Fr::from(42u64);
-        let res = verify_folding_consistency(
-            &backend, &g1, &zero, &g1, &zero, &zero, &g1, &g1, &r,
-        );
+        let res = verify_folding_consistency(&backend, &g1, &zero, &g1, &zero, &zero, &g1, &g1, &r);
         assert!(res.is_ok(), "generator baseline should accept");
     }
 
@@ -505,7 +502,7 @@ mod tests {
         let r = Fr::from(5u64);
         let res = verify_folding_consistency(
             &backend, &zero, &zero, &zero, &zero, &zero,
-            &g1,   // declared E ≠ reconstructed (which would be 0)
+            &g1, // declared E ≠ reconstructed (which would be 0)
             &zero, &r,
         );
         assert!(matches!(res, Err(OnChainError::VerificationFailed)));
@@ -520,7 +517,7 @@ mod tests {
         let r = Fr::from(5u64);
         let res = verify_folding_consistency(
             &backend, &zero, &zero, &zero, &zero, &zero, &zero,
-            &g1,   // declared W ≠ reconstructed (which would be 0)
+            &g1, // declared W ≠ reconstructed (which would be 0)
             &r,
         );
         assert!(matches!(res, Err(OnChainError::VerificationFailed)));

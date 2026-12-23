@@ -355,24 +355,12 @@ impl Halo2KzgProof<'_> {
         }
 
         // Parse header — same byte offsets as the uncompressed format.
-        let n_advice = u32::from_le_bytes([
-            compressed[0],
-            compressed[1],
-            compressed[2],
-            compressed[3],
-        ]);
-        let n_lookups = u32::from_le_bytes([
-            compressed[4],
-            compressed[5],
-            compressed[6],
-            compressed[7],
-        ]);
-        let n_quotient = u32::from_le_bytes([
-            compressed[8],
-            compressed[9],
-            compressed[10],
-            compressed[11],
-        ]);
+        let n_advice =
+            u32::from_le_bytes([compressed[0], compressed[1], compressed[2], compressed[3]]);
+        let n_lookups =
+            u32::from_le_bytes([compressed[4], compressed[5], compressed[6], compressed[7]]);
+        let n_quotient =
+            u32::from_le_bytes([compressed[8], compressed[9], compressed[10], compressed[11]]);
         let n_evals = u32::from_le_bytes([
             compressed[12],
             compressed[13],
@@ -445,16 +433,14 @@ impl Halo2KzgProof<'_> {
         // Helper closure: decompress one G1 from a 32-byte slice and
         // append the 64-byte uncompressed result to `out`.
         let mut o = FIXED_HEADER_LEN;
-        let mut decompress_g1_into = |slice: &[u8],
-                                       sink: &mut Vec<u8>|
-         -> Result<(), OnChainError> {
-            let mut arr = [0u8; G1_C];
-            arr.copy_from_slice(slice);
-            let full =
-                mosaic_zk_primitives::compression::decompress_g1(backend, &arr)?;
-            sink.extend_from_slice(&full);
-            Ok(())
-        };
+        let mut decompress_g1_into =
+            |slice: &[u8], sink: &mut Vec<u8>| -> Result<(), OnChainError> {
+                let mut arr = [0u8; G1_C];
+                arr.copy_from_slice(slice);
+                let full = mosaic_zk_primitives::compression::decompress_g1(backend, &arr)?;
+                sink.extend_from_slice(&full);
+                Ok(())
+            };
 
         // advice commits
         for _ in 0..(n_advice as usize) {
@@ -534,13 +520,10 @@ impl Halo2KzgProof<'_> {
 
         // Helper closure: compress one G1 (64 bytes) and append the
         // 32-byte compressed result to `out`.
-        let mut compress_g1_into = |slice: &[u8],
-                                     sink: &mut Vec<u8>|
-         -> Result<(), OnChainError> {
+        let mut compress_g1_into = |slice: &[u8], sink: &mut Vec<u8>| -> Result<(), OnChainError> {
             let mut arr = [0u8; G1_LEN];
             arr.copy_from_slice(slice);
-            let c =
-                mosaic_zk_primitives::compression::compress_g1(backend, &arr)?;
+            let c = mosaic_zk_primitives::compression::compress_g1(backend, &arr)?;
             sink.extend_from_slice(&c);
             Ok(())
         };
@@ -807,9 +790,7 @@ impl Halo2KzgVerifyingKey {
         // Same divisibility + count consistency checks as the
         // uncompressed `from_bytes` (session 105), adapted to the
         // compressed G1 size.
-        if fixed_compressed_len % G1_COMPRESSED != 0
-            || perm_compressed_len % G1_COMPRESSED != 0
-        {
+        if fixed_compressed_len % G1_COMPRESSED != 0 || perm_compressed_len % G1_COMPRESSED != 0 {
             return Err(OnChainError::VerifyingKeyLengthMismatch);
         }
         if fixed_compressed_len != (n_fixed as usize) * G1_COMPRESSED {
@@ -819,34 +800,28 @@ impl Halo2KzgVerifyingKey {
         // Decompress G2.
         let mut g2_arr = [0u8; G2_COMPRESSED];
         g2_arr.copy_from_slice(x2_compressed);
-        let x2_full =
-            mosaic_zk_primitives::compression::decompress_g2(backend, &g2_arr)?;
+        let x2_full = mosaic_zk_primitives::compression::decompress_g2(backend, &g2_arr)?;
 
         // Decompress every fixed commit.
-        let mut fixed_commits: Vec<u8> =
-            Vec::with_capacity((n_fixed as usize) * sizes::G1_LEN);
-        for chunk in bytes[payload_start..payload_start + fixed_compressed_len]
-            .chunks_exact(G1_COMPRESSED)
+        let mut fixed_commits: Vec<u8> = Vec::with_capacity((n_fixed as usize) * sizes::G1_LEN);
+        for chunk in
+            bytes[payload_start..payload_start + fixed_compressed_len].chunks_exact(G1_COMPRESSED)
         {
             let mut g1_arr = [0u8; G1_COMPRESSED];
             g1_arr.copy_from_slice(chunk);
-            let full =
-                mosaic_zk_primitives::compression::decompress_g1(backend, &g1_arr)?;
+            let full = mosaic_zk_primitives::compression::decompress_g1(backend, &g1_arr)?;
             fixed_commits.extend_from_slice(&full);
         }
 
         // Decompress every permutation commit.
         let perm_count = perm_compressed_len / G1_COMPRESSED;
-        let mut permutation_commits: Vec<u8> =
-            Vec::with_capacity(perm_count * sizes::G1_LEN);
+        let mut permutation_commits: Vec<u8> = Vec::with_capacity(perm_count * sizes::G1_LEN);
         let perm_start = payload_start + fixed_compressed_len;
-        for chunk in bytes[perm_start..perm_start + perm_compressed_len]
-            .chunks_exact(G1_COMPRESSED)
+        for chunk in bytes[perm_start..perm_start + perm_compressed_len].chunks_exact(G1_COMPRESSED)
         {
             let mut g1_arr = [0u8; G1_COMPRESSED];
             g1_arr.copy_from_slice(chunk);
-            let full =
-                mosaic_zk_primitives::compression::decompress_g1(backend, &g1_arr)?;
+            let full = mosaic_zk_primitives::compression::decompress_g1(backend, &g1_arr)?;
             permutation_commits.extend_from_slice(&full);
         }
 
@@ -885,9 +860,8 @@ impl Halo2KzgVerifyingKey {
         let g2_c = mosaic_zk_primitives::compression::compress_g2(backend, &self.x2_g2)?;
 
         // Compress every fixed + permutation commit.
-        let mut fixed_payload: Vec<u8> = Vec::with_capacity(
-            (self.fixed_commits.len() / sizes::G1_LEN) * G1_COMPRESSED,
-        );
+        let mut fixed_payload: Vec<u8> =
+            Vec::with_capacity((self.fixed_commits.len() / sizes::G1_LEN) * G1_COMPRESSED);
         for chunk in self.fixed_commits.chunks_exact(sizes::G1_LEN) {
             let mut g1_arr = [0u8; sizes::G1_LEN];
             g1_arr.copy_from_slice(chunk);
@@ -895,9 +869,8 @@ impl Halo2KzgVerifyingKey {
             fixed_payload.extend_from_slice(&c);
         }
 
-        let mut perm_payload: Vec<u8> = Vec::with_capacity(
-            (self.permutation_commits.len() / sizes::G1_LEN) * G1_COMPRESSED,
-        );
+        let mut perm_payload: Vec<u8> =
+            Vec::with_capacity((self.permutation_commits.len() / sizes::G1_LEN) * G1_COMPRESSED);
         for chunk in self.permutation_commits.chunks_exact(sizes::G1_LEN) {
             let mut g1_arr = [0u8; sizes::G1_LEN];
             g1_arr.copy_from_slice(chunk);
@@ -1069,7 +1042,7 @@ mod tests {
         buf[4..8].copy_from_slice(&1u32.to_le_bytes()); // n_instances
         buf[8..12].copy_from_slice(&5u32.to_le_bytes()); // n_advice
         buf[12..16].copy_from_slice(&0u32.to_le_bytes()); // n_fixed = 0
-        // x2_g2 + omega_fr stay zero
+                                                          // x2_g2 + omega_fr stay zero
         let after_omega = 16 + G2_LEN + FR_LEN;
         buf[after_omega..after_omega + 4].copy_from_slice(&bad_fixed_len.to_le_bytes());
         buf[after_omega + 4..after_omega + 8].copy_from_slice(&0u32.to_le_bytes()); // perm_len = 0
@@ -1158,9 +1131,7 @@ mod tests {
         let backend = mosaic_core::syscall::host::HostBackend::new();
         let vk = realistic_vk();
         let uncompressed = vk.to_bytes();
-        let compressed = vk
-            .to_compressed_bytes(&backend)
-            .expect("compress");
+        let compressed = vk.to_compressed_bytes(&backend).expect("compress");
         // Each G1 (64 → 32) saves 32 B; each G2 (128 → 64) saves 64 B.
         // 2 fixed + 5 perm = 7 G1 commits + 1 G2 = 7·32 + 64 = 288 B saved.
         // The Fr omega + 4 u32 counters + 2 u32 lengths are unchanged.
@@ -1196,8 +1167,7 @@ mod tests {
             permutation_commits: vec![0u8; 5 * G1_LEN],
         };
         let compressed = vk.to_compressed_bytes(&backend).unwrap();
-        let decoded =
-            Halo2KzgVerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
+        let decoded = Halo2KzgVerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
         assert_eq!(vk, decoded);
     }
 
@@ -1296,12 +1266,10 @@ mod tests {
     fn proof_compressed_round_trip_with_real_generators() {
         let backend = mosaic_core::syscall::host::HostBackend::new();
         let canonical = realistic_canonical_proof();
-        let compressed =
-            Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical)
-                .expect("compress proof");
-        let decoded =
-            Halo2KzgProof::decompress_to_canonical_bytes(&backend, &compressed)
-                .expect("decompress proof");
+        let compressed = Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical)
+            .expect("compress proof");
+        let decoded = Halo2KzgProof::decompress_to_canonical_bytes(&backend, &compressed)
+            .expect("decompress proof");
         assert_eq!(
             decoded, canonical,
             "compressed proof round-trip must yield original canonical bytes"
@@ -1313,8 +1281,7 @@ mod tests {
         let backend = mosaic_core::syscall::host::HostBackend::new();
         let canonical = realistic_canonical_proof();
         let compressed =
-            Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical)
-                .expect("compress");
+            Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical).expect("compress");
         // 5 advice + 0 lookups + 1 perm_z + 3 quotient + 2 openings = 11 G1
         // commits → 11·32 = 352 B saving (each G1 64→32).
         let expected_saving = 11 * 32;
@@ -1354,8 +1321,7 @@ mod tests {
         };
         let compressed =
             Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
-        let decoded =
-            Halo2KzgProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
+        let decoded = Halo2KzgProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
         assert_eq!(decoded, canonical);
     }
 
@@ -1377,8 +1343,7 @@ mod tests {
         // Append trailing garbage — total length no longer matches
         // declared shape.
         compressed.push(0xFF);
-        let r =
-            Halo2KzgProof::decompress_to_canonical_bytes(&backend, &compressed);
+        let r = Halo2KzgProof::decompress_to_canonical_bytes(&backend, &compressed);
         assert!(
             matches!(r, Err(OnChainError::ProofLengthMismatch)),
             "trailing-garbage compressed proof must reject; got {r:?}",
@@ -1394,8 +1359,7 @@ mod tests {
         let canonical = realistic_canonical_proof();
         let compressed =
             Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
-        let decoded =
-            Halo2KzgProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
+        let decoded = Halo2KzgProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
         let parsed = Halo2KzgProof::from_bytes(&decoded).expect("from_bytes parse");
         assert_eq!(parsed.n_advice, 5);
         assert_eq!(parsed.n_lookups, 0);

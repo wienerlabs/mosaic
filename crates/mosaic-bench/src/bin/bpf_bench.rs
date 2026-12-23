@@ -1033,9 +1033,7 @@ fn print_report(reports: &[MeasurementReport]) {
 // runner. Closes part of issue #84.
 // ───────────────────────────────────────────────────────────────────────
 
-async fn bench_groth16_compressed_mul_circuit(
-    target: &SystemTarget,
-) -> Result<MeasurementReport> {
+async fn bench_groth16_compressed_mul_circuit(target: &SystemTarget) -> Result<MeasurementReport> {
     use mosaic_groth16::canonical::{Groth16Proof, Groth16VerifyingKey};
     let canonical_vk = fixture_bytes("groth16", "vk.bin")?;
     let canonical_proof = fixture_bytes("groth16", "proof.bin")?;
@@ -1047,9 +1045,8 @@ async fn bench_groth16_compressed_mul_circuit(
     let compressed_vk = vk_struct
         .to_compressed_bytes(&backend)
         .map_err(|e| anyhow!("compress Groth16 VK: {e:?}"))?;
-    let compressed_proof =
-        Groth16Proof::compress_from_canonical_bytes(&backend, &canonical_proof)
-            .map_err(|e| anyhow!("compress Groth16 proof: {e:?}"))?;
+    let compressed_proof = Groth16Proof::compress_from_canonical_bytes(&backend, &canonical_proof)
+        .map_err(|e| anyhow!("compress Groth16 proof: {e:?}"))?;
 
     run_bpf_verify_compressed(
         target,
@@ -1062,9 +1059,7 @@ async fn bench_groth16_compressed_mul_circuit(
     .await
 }
 
-async fn bench_plonk_compressed_mul_circuit(
-    target: &SystemTarget,
-) -> Result<MeasurementReport> {
+async fn bench_plonk_compressed_mul_circuit(target: &SystemTarget) -> Result<MeasurementReport> {
     use mosaic_plonk::canonical::{PlonkProof, PlonkVerifyingKey};
     let canonical_vk = fixture_bytes("plonk", "vk.bin")?;
     let canonical_proof = fixture_bytes("plonk", "proof.bin")?;
@@ -1076,9 +1071,8 @@ async fn bench_plonk_compressed_mul_circuit(
     let compressed_vk = vk_struct
         .to_compressed_bytes(&backend)
         .map_err(|e| anyhow!("compress PLONK VK: {e:?}"))?;
-    let compressed_proof =
-        PlonkProof::compress_from_canonical_bytes(&backend, &canonical_proof)
-            .map_err(|e| anyhow!("compress PLONK proof: {e:?}"))?;
+    let compressed_proof = PlonkProof::compress_from_canonical_bytes(&backend, &canonical_proof)
+        .map_err(|e| anyhow!("compress PLONK proof: {e:?}"))?;
 
     run_bpf_verify_compressed(
         target,
@@ -1091,16 +1085,13 @@ async fn bench_plonk_compressed_mul_circuit(
     .await
 }
 
-async fn bench_hyperplonk_compressed_scaffold(
-    target: &SystemTarget,
-) -> Result<MeasurementReport> {
+async fn bench_hyperplonk_compressed_scaffold(target: &SystemTarget) -> Result<MeasurementReport> {
     use mosaic_hyperplonk::canonical::{HyperPlonkProof, HyperPlonkVerifyingKey};
     let (canonical_vk, canonical_proof, public_inputs) = build_hyperplonk_scaffold_fixture();
 
     let backend = HostBackend::new();
-    let compressed_vk =
-        HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical_vk)
-            .map_err(|e| anyhow!("compress HyperPlonk VK: {e:?}"))?;
+    let compressed_vk = HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical_vk)
+        .map_err(|e| anyhow!("compress HyperPlonk VK: {e:?}"))?;
     let compressed_proof =
         HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical_proof)
             .map_err(|e| anyhow!("compress HyperPlonk proof: {e:?}"))?;
@@ -1116,9 +1107,7 @@ async fn bench_hyperplonk_compressed_scaffold(
     .await
 }
 
-async fn bench_halo2_compressed_scaffold(
-    target: &SystemTarget,
-) -> Result<MeasurementReport> {
+async fn bench_halo2_compressed_scaffold(target: &SystemTarget) -> Result<MeasurementReport> {
     use mosaic_halo2::canonical::{Halo2KzgProof, Halo2KzgVerifyingKey};
     let (canonical_vk, canonical_proof, public_inputs) = build_halo2_scaffold_fixture();
 
@@ -1128,9 +1117,8 @@ async fn bench_halo2_compressed_scaffold(
     let compressed_vk = vk_struct
         .to_compressed_bytes(&backend)
         .map_err(|e| anyhow!("compress Halo2 VK: {e:?}"))?;
-    let compressed_proof =
-        Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical_proof)
-            .map_err(|e| anyhow!("compress Halo2 proof: {e:?}"))?;
+    let compressed_proof = Halo2KzgProof::compress_from_canonical_bytes(&backend, &canonical_proof)
+        .map_err(|e| anyhow!("compress Halo2 proof: {e:?}"))?;
 
     run_bpf_verify_compressed(
         target,
@@ -1143,16 +1131,13 @@ async fn bench_halo2_compressed_scaffold(
     .await
 }
 
-async fn bench_nova_compressed_scaffold(
-    target: &SystemTarget,
-) -> Result<MeasurementReport> {
+async fn bench_nova_compressed_scaffold(target: &SystemTarget) -> Result<MeasurementReport> {
     use mosaic_nova::canonical::{NovaFoldingProof, NovaFoldingVerifyingKey};
     let (canonical_vk, canonical_proof, public_inputs) = build_nova_scaffold_fixture();
 
     let backend = HostBackend::new();
-    let compressed_vk =
-        NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical_vk)
-            .map_err(|e| anyhow!("compress Nova VK: {e:?}"))?;
+    let compressed_vk = NovaFoldingVerifyingKey::to_compressed_bytes(&backend, &canonical_vk)
+        .map_err(|e| anyhow!("compress Nova VK: {e:?}"))?;
     let compressed_proof =
         NovaFoldingProof::compress_from_canonical_bytes(&backend, &canonical_proof)
             .map_err(|e| anyhow!("compress Nova proof: {e:?}"))?;
@@ -1219,18 +1204,12 @@ async fn main() -> ExitCode {
             "groth16_compressed_mul_circuit_1pi" => {
                 bench_groth16_compressed_mul_circuit(target).await
             },
-            "plonk_compressed_mul_circuit_1pi" => {
-                bench_plonk_compressed_mul_circuit(target).await
-            },
+            "plonk_compressed_mul_circuit_1pi" => bench_plonk_compressed_mul_circuit(target).await,
             "hyperplonk_kzg_compressed_scaffold" => {
                 bench_hyperplonk_compressed_scaffold(target).await
             },
-            "halo2_kzg_compressed_scaffold" => {
-                bench_halo2_compressed_scaffold(target).await
-            },
-            "nova_folding_compressed_scaffold" => {
-                bench_nova_compressed_scaffold(target).await
-            },
+            "halo2_kzg_compressed_scaffold" => bench_halo2_compressed_scaffold(target).await,
+            "nova_folding_compressed_scaffold" => bench_nova_compressed_scaffold(target).await,
             other => {
                 eprintln!("unknown bench target: {other}");
                 continue;

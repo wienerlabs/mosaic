@@ -157,7 +157,10 @@ mod tests {
     #[test]
     fn load_reads_real_file() {
         let dir = std::env::temp_dir();
-        let path = dir.join(format!("mosaic-soak-config-test-{}.json", std::process::id()));
+        let path = dir.join(format!(
+            "mosaic-soak-config-test-{}.json",
+            std::process::id()
+        ));
         std::fs::write(&path, SAMPLE_JSON).unwrap();
         let cfg = SoakConfig::load(&path).expect("load from disk");
         assert_eq!(cfg.duration, Duration::from_secs(86_400));
