@@ -646,11 +646,11 @@ mod tests {
     // ───────────────────────────────────────────────────────────────────
     use proptest::prelude::*;
 
-    /// Random `(num_chunks, last_chunk_len)` shape for a session.
-    /// Total length is `num_chunks * CHUNK_SIZE` minus a clip on the
-    /// last chunk so we exercise both even-multiple and partial-tail
-    /// session shapes.
     prop_compose! {
+        /// Random `(num_chunks, last_chunk_len)` shape for a session.
+        /// Total length is `num_chunks * CHUNK_SIZE` minus a clip on the
+        /// last chunk so we exercise both even-multiple and partial-tail
+        /// session shapes.
         fn arb_session_shape()(
             num_chunks in 1usize..=8,
             last_chunk_len in 1usize..=CHUNK_SIZE,

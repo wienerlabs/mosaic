@@ -2,7 +2,7 @@
 //!
 //! ## Object safety vs. monomorphization
 //!
-//! The on-chain dispatcher (in [`mosaic-program`]) needs to pick a verifier
+//! The on-chain dispatcher (in `mosaic-program`) needs to pick a verifier
 //! at runtime based on a `u8` instruction discriminant. Two approaches:
 //!
 //! 1. **Monomorphized match**: a giant `match id { 1 => groth16::verify(..), 2 => plonk::verify(..) }`.
@@ -90,7 +90,7 @@ impl ProofSystemId {
 /// The core verifier abstraction. Object-safe by construction.
 ///
 /// Concrete verifier crates implement this trait against typed `Proof` /
-/// `VerifyingKey` byte buffers. The dispatcher pattern in [`mosaic-program`]
+/// `VerifyingKey` byte buffers. The dispatcher pattern in `mosaic-program`
 /// translates a `u8` discriminant into a concrete impl.
 ///
 /// ## Determinism

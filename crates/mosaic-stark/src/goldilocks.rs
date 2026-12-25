@@ -91,7 +91,7 @@ impl Goldilocks {
 
     /// Encode as 8 little-endian bytes (canonical).
     #[must_use]
-    pub fn to_bytes_le(&self) -> [u8; 8] {
+    pub const fn to_bytes_le(self) -> [u8; 8] {
         self.0.to_le_bytes()
     }
 
@@ -128,7 +128,7 @@ impl Goldilocks {
 
     /// Multiplication in Fp_Goldilocks via u128 expansion + modulo.
     #[must_use]
-    pub fn mul(self, other: Self) -> Self {
+    pub const fn mul(self, other: Self) -> Self {
         let prod = (self.0 as u128) * (other.0 as u128);
         let reduced = prod % (P as u128);
         Self(reduced as u64)
@@ -192,7 +192,7 @@ impl Goldilocks {
 /// - [`OnChainError::PublicInputOutOfRange`] if any coefficient decodes
 ///   to a value `>= p`.
 pub fn eval_poly_le_bytes(coeffs_le: &[u8], x: Goldilocks) -> Result<Goldilocks, OnChainError> {
-    if !coeffs_le.len().is_multiple_of(8) {
+    if coeffs_le.len() % 8 != 0 {
         return Err(OnChainError::ProofLengthMismatch);
     }
     let n = coeffs_le.len() / 8;

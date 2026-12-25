@@ -77,7 +77,9 @@ use mosaic_core::{
     syscall::SyscallBackend,
     OnChainError,
 };
-use mosaic_zk_primitives::field::{fr_from_canonical_bytes, fr_to_canonical_bytes, root_of_unity_2k};
+use mosaic_zk_primitives::field::{
+    fr_from_canonical_bytes, fr_to_canonical_bytes, root_of_unity_2k,
+};
 use mosaic_zk_primitives::transcript::derive_fr_challenge;
 
 /// Halo2-KZG verifier over BN254 (Privacy Scaling Explorations fork).
@@ -168,11 +170,7 @@ impl<'a, B: SyscallBackend + ?Sized> Halo2KzgBn254<'a, B> {
                 &bundle.selectors,
                 &bundle.permutation,
                 &bundle.multi_lookups,
-                &challenges.theta,
-                &challenges.beta,
-                &challenges.gamma,
-                &challenges.y,
-                &challenges.xi,
+                &challenges,
             )?
         } else if let Some(multi) = &bundle.multi_lookup {
             // Session 100 — arity ≥ 2, single lookup.
@@ -181,11 +179,7 @@ impl<'a, B: SyscallBackend + ?Sized> Halo2KzgBn254<'a, B> {
                 &bundle.selectors,
                 &bundle.permutation,
                 multi,
-                &challenges.theta,
-                &challenges.beta,
-                &challenges.gamma,
-                &challenges.y,
-                &challenges.xi,
+                &challenges,
             )?
         } else {
             // Legacy single-column path (arity = 1).
@@ -194,11 +188,7 @@ impl<'a, B: SyscallBackend + ?Sized> Halo2KzgBn254<'a, B> {
                 &bundle.selectors,
                 &bundle.permutation,
                 &bundle.lookup,
-                &challenges.theta,
-                &challenges.beta,
-                &challenges.gamma,
-                &challenges.y,
-                &challenges.xi,
+                &challenges,
             )?
         };
         // Split gate / perm / lookup back out for identity check: we
@@ -487,7 +477,8 @@ impl<B: SyscallBackend + ?Sized + Send + Sync + 'static> ProofSystem for Halo2Kz
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::canonical::sizes::{FIXED_HEADER_LEN, FR_LEN, G1_LEN, G2_LEN};
+    use crate::canonical::sizes::{FIXED_HEADER_LEN, FR_LEN, G1_LEN};
+    use alloc::boxed::Box;
     use alloc::vec;
 
     struct MockBackend;
@@ -497,14 +488,14 @@ mod tests {
             _op: mosaic_core::syscall::AltBn128Op,
             _endianness: mosaic_core::syscall::InputEndianness,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn alt_bn128_compression(
             &self,
             _op: mosaic_core::syscall::AltBn128Compress,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn poseidon(
@@ -523,13 +514,13 @@ mod tests {
         }
     }
 
-    fn dummy_vk_bytes() -> alloc::vec::Vec<u8> {
+    fn dummy_vk_bytes() -> Vec<u8> {
         dummy_vk_bytes_with_n_advice(5)
     }
 
     /// Session 101 — parameterized VK builder so multi-column lookup
     /// tests can request `n_advice ≥ 2*arity`.
-    fn dummy_vk_bytes_with_n_advice(n_advice: u32) -> alloc::vec::Vec<u8> {
+    fn dummy_vk_bytes_with_n_advice(n_advice: u32) -> Vec<u8> {
         Halo2KzgVerifyingKey {
             k: 10,
             n_instances: 1,
@@ -566,7 +557,7 @@ mod tests {
     /// expected in the opening (because n_lookups = 0 in the commit
     /// section). For explicit multi-lookup proofs, set
     /// `n_lookups ≥ 1` and match the eval section size.
-    fn dummy_proof_bytes_typical() -> alloc::vec::Vec<u8> {
+    fn dummy_proof_bytes_typical() -> Vec<u8> {
         use mosaic_zk_primitives::field::fr_to_canonical_bytes;
         let n_advice: u32 = 5;
         let n_lookups: u32 = 0;
@@ -592,8 +583,8 @@ mod tests {
             + G1_LEN
             + (n_quotient as usize) * G1_LEN;
         // Set lookup.m = 1 so lookup_expr evaluates to zero.
-        let m_off = evals_off + crate::bundle::idx::LOOKUP_M * FR_LEN;
-        let one_bytes = fr_to_canonical_bytes(&ark_bn254::Fr::from(1u64));
+        let m_off = evals_off + idx::LOOKUP_M * FR_LEN;
+        let one_bytes = fr_to_canonical_bytes(&Fr::from(1u64));
         buf[m_off..m_off + FR_LEN].copy_from_slice(&one_bytes);
         // All other evaluations stay zero; quotient chunks zero →
         // t(ξ) = 0; identity 0 = 0 holds.
@@ -735,7 +726,7 @@ mod tests {
 
         // Evaluations start after fixed + advice + lookup + perm_z + quotient.
         // n_advice=5, n_lookups=0, n_quotient=3 → evals_off = 16 + 5·64 + 0 + 64 + 3·64 = 592.
-        let evals_off = FIXED_HEADER_LEN + 5 * G1_LEN + 0 * G1_LEN + G1_LEN + 3 * G1_LEN;
+        let evals_off = FIXED_HEADER_LEN + 5 * G1_LEN + G1_LEN + 3 * G1_LEN;
         let a_off = evals_off + idx::A * FR_LEN;
         // Set a(ξ) = 1 while leaving commits zero — breaks the opening.
         proof[a_off..a_off + FR_LEN].copy_from_slice(&fr_to_canonical_bytes(&Fr::from(1u64)));
@@ -762,11 +753,10 @@ mod tests {
         // Locate q_c slot inside the evaluation bundle.
         let evals_off = FIXED_HEADER_LEN
             + 5 * G1_LEN // advice
-            + 1 * G1_LEN // lookup
             + G1_LEN     // permutation z
             + 3 * G1_LEN; // quotient chunks
-        let q_c_off = evals_off + crate::bundle::idx::Q_C * FR_LEN;
-        let one = fr_to_canonical_bytes(&ark_bn254::Fr::from(1u64));
+        let q_c_off = evals_off + idx::Q_C * FR_LEN;
+        let one = fr_to_canonical_bytes(&Fr::from(1u64));
         proof[q_c_off..q_c_off + FR_LEN].copy_from_slice(&one);
 
         let pi = [0u8; FR_LEN];
@@ -835,8 +825,8 @@ mod tests {
 
     /// Object-safety smoke test: this must compile.
     #[allow(dead_code)]
-    fn boxed(v: Halo2KzgBn254<'static, MockBackend>) -> alloc::boxed::Box<dyn ProofSystem> {
-        alloc::boxed::Box::new(v)
+    fn boxed(v: Halo2KzgBn254<'static, MockBackend>) -> Box<dyn ProofSystem> {
+        Box::new(v)
     }
 
     // ───────────────────────────────────────────────────────────────────
@@ -959,14 +949,14 @@ mod tests {
             let mut proof = dummy_proof_bytes_typical();
 
             let slot = match slot_select {
-                0 => crate::bundle::idx::A,
-                1 => crate::bundle::idx::B,
-                2 => crate::bundle::idx::C,
-                3 => crate::bundle::idx::Z,
-                4 => crate::bundle::idx::Z_NEXT,
-                5 => crate::bundle::idx::SIGMA_1,
-                6 => crate::bundle::idx::SIGMA_2,
-                _ => crate::bundle::idx::SIGMA_3,
+                0 => idx::A,
+                1 => idx::B,
+                2 => idx::C,
+                3 => idx::Z,
+                4 => idx::Z_NEXT,
+                5 => idx::SIGMA_1,
+                6 => idx::SIGMA_2,
+                _ => idx::SIGMA_3,
             };
             let evals_off = FIXED_HEADER_LEN + 5 * G1_LEN + G1_LEN + 3 * G1_LEN;
             let off = evals_off + slot * FR_LEN + byte_in_slot;
@@ -1037,7 +1027,7 @@ mod tests {
     ///   lookup: m·(0+θ^k)⁻¹ - (0+θ^k)⁻¹ = (1-1)·θ^(-k) = 0
     /// - Quotient chunks all zero → t(ξ) = 0
     /// - Identity 0 = 0 holds
-    fn dummy_multi_column_proof_bytes(arity: u32) -> alloc::vec::Vec<u8> {
+    fn dummy_multi_column_proof_bytes(arity: u32) -> Vec<u8> {
         use mosaic_zk_primitives::field::fr_to_canonical_bytes;
         // Session 101: n_advice must satisfy `n_advice ≥ 2*arity`
         // because the LAST 2*arity advice columns are reserved for the
@@ -1135,11 +1125,7 @@ mod tests {
         let arity = 2usize;
         let n_advice = core::cmp::max(5, 2 * arity);
         let n_quotient = 3usize;
-        let evals_off = FIXED_HEADER_LEN
-            + n_advice * G1_LEN
-            + 0 * G1_LEN
-            + G1_LEN
-            + n_quotient * G1_LEN;
+        let evals_off = FIXED_HEADER_LEN + n_advice * G1_LEN + G1_LEN + n_quotient * G1_LEN;
         let m_slot_idx = 13 + 2 * arity;
         let m_off = evals_off + m_slot_idx * FR_LEN;
         let two_bytes = fr_to_canonical_bytes(&Fr::from(2u64));
@@ -1181,11 +1167,7 @@ mod tests {
         let arity = 2usize;
         let n_advice = core::cmp::max(5, 2 * arity);
         let n_quotient = 3usize;
-        let evals_off = FIXED_HEADER_LEN
-            + n_advice * G1_LEN
-            + 0 * G1_LEN
-            + G1_LEN
-            + n_quotient * G1_LEN;
+        let evals_off = FIXED_HEADER_LEN + n_advice * G1_LEN + G1_LEN + n_quotient * G1_LEN;
         // input_cols[0] is at bundle slot 13.
         let input0_off = evals_off + 13 * FR_LEN;
         // Also bump m to keep the combined_expr identity neutralized
@@ -1222,11 +1204,7 @@ mod tests {
         let arity = 2usize;
         let n_advice = core::cmp::max(5, 2 * arity);
         let n_quotient = 3usize;
-        let evals_off = FIXED_HEADER_LEN
-            + n_advice * G1_LEN
-            + 0 * G1_LEN
-            + G1_LEN
-            + n_quotient * G1_LEN;
+        let evals_off = FIXED_HEADER_LEN + n_advice * G1_LEN + G1_LEN + n_quotient * G1_LEN;
         // table_cols[k-1] is at bundle slot 13 + 2k - 1.
         let last_table_off = evals_off + (13 + 2 * arity - 1) * FR_LEN;
         let one_bytes = fr_to_canonical_bytes(&Fr::from(1u64));
@@ -1312,7 +1290,7 @@ mod tests {
     /// pattern: input_cols = table_cols = zeros, m_eval = 1, so each
     /// lookup_expr vanishes individually and the combined sum
     /// vanishes too.
-    fn dummy_n_lookups_proof_bytes(arity: u32, n_lookups: u32) -> alloc::vec::Vec<u8> {
+    fn dummy_n_lookups_proof_bytes(arity: u32, n_lookups: u32) -> Vec<u8> {
         use mosaic_zk_primitives::field::fr_to_canonical_bytes;
         // n_advice ≥ 2·arity·n_lookups (session 107 constraint).
         let min_advice = 2 * arity * n_lookups.max(1);
@@ -1372,8 +1350,7 @@ mod tests {
             + (n_lookups as usize) * G1_LEN
             + G1_LEN
             + (n_quotient as usize) * G1_LEN;
-        let m_slot_idx =
-            13 + lookup_idx * (2 * arity as usize + 1) + 2 * arity as usize;
+        let m_slot_idx = 13 + lookup_idx * (2 * arity as usize + 1) + 2 * arity as usize;
         let m_off = evals_off + m_slot_idx * FR_LEN;
         let new_bytes = fr_to_canonical_bytes(&Fr::from(new_m_value));
         proof[m_off..m_off + FR_LEN].copy_from_slice(&new_bytes);
@@ -1528,11 +1505,11 @@ mod tests {
         let backend = mosaic_core::syscall::host::HostBackend::new();
         let v = Halo2KzgBn254::new(&backend);
         let vk = dummy_vk_bytes_with_n_advice(5); // < 8
-        // Forge a proof header that DECLARES n_advice=5 (insufficient)
-        // but builds the buffer assuming reserved=2·2·2=8 won't fit.
-        // We construct it manually so the proof length is consistent
-        // with n_advice=5 — the rejection should come from the
-        // n_advice<reserved check, not a length check.
+                                                  // Forge a proof header that DECLARES n_advice=5 (insufficient)
+                                                  // but builds the buffer assuming reserved=2·2·2=8 won't fit.
+                                                  // We construct it manually so the proof length is consistent
+                                                  // with n_advice=5 — the rejection should come from the
+                                                  // n_advice<reserved check, not a length check.
         let arity: u32 = 2;
         let n_lookups: u32 = 2;
         let n_advice: u32 = 5;

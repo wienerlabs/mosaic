@@ -7,7 +7,7 @@ development environment, the conventions we follow, and how to land a PR.
 
 ### Prerequisites
 
-- Rust **1.85.0** stable (host).
+- Rust **1.86.0** or newer (host). `rust-toolchain.toml` pins 1.87.0.
 - Solana CLI **3.0.x** with `cargo-build-sbf` (for SBF target builds).
 - `cargo-deny`, `cargo-audit`, `cargo-fuzz` (install on demand for the
   workflows you touch).
@@ -95,8 +95,7 @@ identical results.
 ### Fuzzing
 
 ```bash
-cd crates/mosaic-fuzz
-cargo +nightly fuzz run fuzz_groth16_proof_bytes -- -max_total_time=600
+cargo +nightly fuzz run --fuzz-dir crates/mosaic-fuzz fuzz_groth16_proof_bytes -- -max_total_time=600
 ```
 
 ### On-chain CU regression

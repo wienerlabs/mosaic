@@ -44,7 +44,7 @@
 //! ## Final-evals bundle convention
 //!
 //! The 12 × 32-byte evaluations appear in a fixed order matching
-//! [`FinalEvalsIndex`]. The verifier's gate + permutation check reads
+//! [`final_evals_index`]. The verifier's gate + permutation check reads
 //! this bundle and feeds values into [`crate::gate::WireEvals`] +
 //! [`crate::gate::SelectorEvals`] + the permutation σ struct (session
 //! 3d-2).
@@ -258,15 +258,13 @@ impl HyperPlonkProof<'_> {
         let polys_len = (sumcheck_rounds as usize)
             .checked_mul(SUMCHECK_POLY_LEN)
             .ok_or(OnChainError::ProofLengthMismatch)?;
-        let expected_clen =
-            Self::MIN_COMPRESSED_LEN.saturating_add(polys_len);
+        let expected_clen = Self::MIN_COMPRESSED_LEN.saturating_add(polys_len);
         if compressed.len() != expected_clen {
             return Err(OnChainError::ProofLengthMismatch);
         }
 
         // Build canonical buffer: 5 G1 (uncompressed) + 4 + polys_len + final_evals.
-        let canonical_len =
-            4 * G1_LEN + 4 + polys_len + FINAL_EVALS * FR_LEN + G1_LEN;
+        let canonical_len = 4 * G1_LEN + 4 + polys_len + FINAL_EVALS * FR_LEN + G1_LEN;
         let mut out: Vec<u8> = Vec::with_capacity(canonical_len);
 
         // Decompress 4 leading G1 commits (a, b, c, z).
@@ -317,9 +315,8 @@ impl HyperPlonkProof<'_> {
         let view = HyperPlonkProof::from_bytes(canonical)?;
 
         let polys_len = (view.sumcheck_rounds as usize) * SUMCHECK_POLY_LEN;
-        let expected_clen =
-            Self::compressed_len_for_rounds(view.sumcheck_rounds)
-                .ok_or(OnChainError::ProofLengthMismatch)?;
+        let expected_clen = Self::compressed_len_for_rounds(view.sumcheck_rounds)
+            .ok_or(OnChainError::ProofLengthMismatch)?;
         let mut out: Vec<u8> = Vec::with_capacity(expected_clen);
 
         // Compress 4 leading G1 commits (a, b, c, z).
@@ -776,7 +773,7 @@ mod tests {
     #[test]
     fn vk_commits_iter_yields_all_eight() {
         let vk = sample_vk();
-        let commits: alloc::vec::Vec<_> = vk.commits_iter().collect();
+        let commits: Vec<_> = vk.commits_iter().collect();
         assert_eq!(commits.len(), HyperPlonkVerifyingKey::NUM_COMMITS);
         // Order must match canonical: q_m, q_l, q_r, q_o, q_c, σ_1, σ_2, σ_3.
         assert_eq!(commits[0], &vk.q_m_g1);
@@ -990,7 +987,7 @@ mod tests {
         /// iteration order — see `derive_challenges`).
         #[test]
         fn proptest_vk_commits_iter_order_stable(vk in arb_vk()) {
-            let collected: alloc::vec::Vec<&[u8; G1_LEN]> = vk.commits_iter().collect();
+            let collected: Vec<&[u8; G1_LEN]> = vk.commits_iter().collect();
             prop_assert_eq!(collected.len(), HyperPlonkVerifyingKey::NUM_COMMITS);
             prop_assert_eq!(collected[0], &vk.q_m_g1);
             prop_assert_eq!(collected[1], &vk.q_l_g1);
@@ -1025,8 +1022,7 @@ mod tests {
             use sizes::{FINAL_EVALS, FIXED_HEADER_LEN, FR_LEN, G1_LEN, SUMCHECK_POLY_LEN};
             let g1_gen = g1_generator_bytes();
             let polys_len = (rounds as usize) * SUMCHECK_POLY_LEN;
-            let canonical_len =
-                4 * G1_LEN + 4 + polys_len + FINAL_EVALS * FR_LEN + G1_LEN;
+            let canonical_len = 4 * G1_LEN + 4 + polys_len + FINAL_EVALS * FR_LEN + G1_LEN;
             let mut buf = Vec::with_capacity(canonical_len);
             // 4 leading G1 commits (a, b, c, z).
             for _ in 0..4 {
@@ -1035,7 +1031,7 @@ mod tests {
             // sumcheck_rounds u32 LE.
             buf.extend_from_slice(&rounds.to_le_bytes());
             // sumcheck_polys + final_evals (all zero).
-            buf.extend(core::iter::repeat(0u8).take(polys_len + FINAL_EVALS * FR_LEN));
+            buf.extend(core::iter::repeat_n(0u8, polys_len + FINAL_EVALS * FR_LEN));
             // Trailing kzg_opening G1.
             buf.extend_from_slice(&g1_gen);
             debug_assert_eq!(buf.len(), canonical_len);
@@ -1072,16 +1068,14 @@ mod tests {
         fn proof_round_trip_at_r10() {
             let backend = HostBackend::new();
             let canonical = realistic_proof(10);
-            let compressed =
-                HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .expect("compress");
+            let compressed = HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical)
+                .expect("compress");
             assert_eq!(
                 compressed.len(),
                 HyperPlonkProof::compressed_len_for_rounds(10).unwrap()
             );
-            let decoded =
-                HyperPlonkProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .expect("decompress");
+            let decoded = HyperPlonkProof::decompress_to_canonical_bytes(&backend, &compressed)
+                .expect("decompress");
             assert_eq!(decoded, canonical);
         }
 
@@ -1089,13 +1083,11 @@ mod tests {
         fn proof_round_trip_at_r0_edge_case() {
             let backend = HostBackend::new();
             let canonical = realistic_proof(0);
-            let compressed =
-                HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .expect("compress R=0");
+            let compressed = HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical)
+                .expect("compress R=0");
             assert_eq!(compressed.len(), HyperPlonkProof::MIN_COMPRESSED_LEN);
             let decoded =
-                HyperPlonkProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .unwrap();
+                HyperPlonkProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
             assert_eq!(decoded, canonical);
         }
 
@@ -1104,13 +1096,11 @@ mod tests {
             let backend = HostBackend::new();
             for rounds in [0u32, 1, 10, sizes::MAX_SUMCHECK_ROUNDS] {
                 let canonical = realistic_proof(rounds);
-                let compressed = HyperPlonkProof::compress_from_canonical_bytes(
-                    &backend, &canonical,
-                )
-                .unwrap();
+                let compressed =
+                    HyperPlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
                 assert_eq!(
                     canonical.len() - compressed.len(),
-                    5 * (sizes::G1_LEN - 32),
+                    5 * (G1_LEN - 32),
                     "expected 5·(G1_LEN - G1_C) = 160 bytes saved at rounds={rounds}",
                 );
             }
@@ -1138,9 +1128,8 @@ mod tests {
         #[test]
         fn proof_compress_rejects_canonical_with_wrong_length() {
             let backend = HostBackend::new();
-            let too_short = vec![0u8; sizes::MIN_PROOF_LEN - 1];
-            let r =
-                HyperPlonkProof::compress_from_canonical_bytes(&backend, &too_short);
+            let too_short = vec![0u8; MIN_PROOF_LEN - 1];
+            let r = HyperPlonkProof::compress_from_canonical_bytes(&backend, &too_short);
             assert!(matches!(r, Err(OnChainError::ProofLengthMismatch)));
         }
 
@@ -1166,13 +1155,11 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_vk_bytes();
             assert_eq!(canonical.len(), HyperPlonkVerifyingKey::SERIALIZED_LEN);
-            let compressed =
-                HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical)
-                    .expect("vk compress");
+            let compressed = HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical)
+                .expect("vk compress");
             assert_eq!(compressed.len(), HyperPlonkVerifyingKey::COMPRESSED_LEN);
-            let decoded =
-                HyperPlonkVerifyingKey::from_compressed_bytes(&backend, &compressed)
-                    .expect("vk decompress");
+            let decoded = HyperPlonkVerifyingKey::from_compressed_bytes(&backend, &compressed)
+                .expect("vk decompress");
             assert_eq!(decoded, canonical);
         }
 
@@ -1181,8 +1168,7 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_vk_bytes();
             let compressed =
-                HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical)
-                    .unwrap();
+                HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical).unwrap();
             assert_eq!(canonical.len(), 744);
             assert_eq!(compressed.len(), 424);
             assert_eq!(canonical.len() - compressed.len(), 320);
@@ -1193,15 +1179,14 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_vk_bytes();
             let compressed =
-                HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical)
-                    .unwrap();
+                HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &canonical).unwrap();
 
             // n_public + num_variables (8 bytes pass-through).
             assert_eq!(compressed[0..8], canonical[0..8]);
 
             // 3 Fr coset constants at the tail (96 bytes pass-through).
-            let canon_k_off = canonical.len() - 3 * sizes::FR_LEN;
-            let comp_k_off = compressed.len() - 3 * sizes::FR_LEN;
+            let canon_k_off = canonical.len() - 3 * FR_LEN;
+            let comp_k_off = compressed.len() - 3 * FR_LEN;
             assert_eq!(
                 compressed[comp_k_off..],
                 canonical[canon_k_off..],
@@ -1213,8 +1198,7 @@ mod tests {
         fn vk_decompress_rejects_wrong_length() {
             let backend = HostBackend::new();
             let too_short = vec![0u8; HyperPlonkVerifyingKey::COMPRESSED_LEN - 1];
-            let r =
-                HyperPlonkVerifyingKey::from_compressed_bytes(&backend, &too_short);
+            let r = HyperPlonkVerifyingKey::from_compressed_bytes(&backend, &too_short);
             assert!(matches!(r, Err(OnChainError::VerifyingKeyLengthMismatch)));
         }
 
@@ -1222,8 +1206,7 @@ mod tests {
         fn vk_compress_rejects_wrong_length() {
             let backend = HostBackend::new();
             let too_short = vec![0u8; HyperPlonkVerifyingKey::SERIALIZED_LEN - 1];
-            let r =
-                HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &too_short);
+            let r = HyperPlonkVerifyingKey::to_compressed_bytes(&backend, &too_short);
             assert!(matches!(r, Err(OnChainError::VerifyingKeyLengthMismatch)));
         }
 
@@ -1238,11 +1221,11 @@ mod tests {
             assert!(r.is_err());
         }
 
-        /// Round-trip stability under bit-level perturbation of the
-        /// pass-through region (n_public, num_variables, k_1..k_3).
-        /// Exhausts the fact that compression touches only the curve
-        /// fields; non-curve bytes survive unchanged.
         proptest! {
+            /// Round-trip stability under bit-level perturbation of the
+            /// pass-through region (n_public, num_variables, k_1..k_3).
+            /// Exhausts the fact that compression touches only the curve
+            /// fields; non-curve bytes survive unchanged.
             #[test]
             fn proptest_vk_pass_through_bits_survive_compression(
                 np in 0u32..=8,

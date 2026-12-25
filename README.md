@@ -5,7 +5,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/wienerlabs/mosaic/ci.yml?branch=main)](.github/workflows/ci.yml)
 [![License: Apache-2.0 OR MIT](https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue.svg)](LICENSE-APACHE)
-[![MSRV: 1.85.0](https://img.shields.io/badge/MSRV-1.85.0-orange.svg)](rust-toolchain.toml)
+[![MSRV: 1.86.0](https://img.shields.io/badge/MSRV-1.86.0-orange.svg)](rust-toolchain.toml)
 [![Release: v0.9.16-multi-system-demo](https://img.shields.io/badge/release-v0.9.16--multi--system--demo-green.svg)](https://github.com/wienerlabs/mosaic/releases/tag/v0.9.16-multi-system-demo)
 [![Demo: /demo/sudoku](https://img.shields.io/badge/demo-zk--sudoku-blue.svg)](https://github.com/wienerlabs/mosaic/tree/main/site/app/demo/sudoku)
 [![Roadmap](https://img.shields.io/badge/roadmap-mainnet--ladder-orange.svg)](ROADMAP.md)
@@ -41,22 +41,25 @@ fixture-driven tightening in upcoming 0.4.x releases. Phase-2
 production verifiers (Groth16, PLONK) remain unchanged at their
 frozen CU budgets.
 
+The CU numbers come from the `bench` workflow (Linux, platform tools v1.52).
+The same source built on macOS measured up to 0.7% less.
+
 | Component | Status | On-chain CU |
 |---|---|---|
 | `mosaic-core` (traits, errors, syscall abstraction) | ✅ Production | — |
-| `mosaic-groth16` single verify | ✅ Production | 83,574 |
-| `mosaic-groth16` batch verify (N=5, Bowe-Gabizon) | ✅ Production | 258,397 (52K/proof, **-38%**) |
-| `mosaic-plonk` KZG-PLONK BN254 verifier | ✅ Production | 968,457 |
-| `mosaic-hyperplonk` KZG BN254 verifier | 🟠 Phase-3 body (structural, scaffold caveats) | target ~505K |
-| `mosaic-halo2` KZG BN254 verifier (PSE fork) | 🟠 Phase-3 body (structural, scaffold caveats) | target ~580K |
-| `mosaic-stark` FRI-STARK (Goldilocks / BabyBear / Mersenne31) | 🟠 Phase-3 body (structural, scaffold caveats) | target ~9.4M |
-| `mosaic-nova` Nova / HyperNova / ProtoStar folding | 🟠 Phase-3 body (structural, scaffold caveats) | target ~885K |
+| `mosaic-groth16` single verify | ✅ Production | 84,206 |
+| `mosaic-groth16` batch verify (N=5, Bowe-Gabizon) | ✅ Production | 261,484 (52K/proof, **-38%**) |
+| `mosaic-plonk` KZG-PLONK BN254 verifier | ✅ Production | 978,695 |
+| `mosaic-hyperplonk` KZG BN254 verifier | 🟠 Phase-3 body (structural, scaffold caveats) | 905,804 (scaffold fixture) |
+| `mosaic-halo2` KZG BN254 verifier (PSE fork) | 🟠 Phase-3 body (structural, scaffold caveats) | 860,442 (scaffold fixture) |
+| `mosaic-stark` FRI-STARK (Goldilocks / BabyBear / Mersenne31) | 🟠 Phase-3 body (structural, scaffold caveats) | not measured yet, fixture pending ([#76](https://github.com/wienerlabs/mosaic/issues/76)) |
+| `mosaic-nova` Nova / HyperNova / ProtoStar folding | 🟠 Phase-3 body (structural, scaffold caveats) | 291,823 (scaffold fixture) |
 | `mosaic-serde` snarkjs adapter (Groth16 + PLONK) | ✅ Production | — |
 | `mosaic-serde` arkworks adapter | ✅ Production | — |
 | `mosaic-serde` gnark / halo2 / plonky3 / risc0 | 🚧 Stub (Phase 3) | — |
 | `mosaic-chunked` data model | ✅ Implemented | — |
 | `mosaic-chunked` instruction handlers | ✅ Production | — |
-| Reference Solana program | ✅ 319 KB SBF ELF (30.4% of 1 MB cap; 12 cryptographic gates wired) | — |
+| Reference Solana program | ✅ 399 KB SBF ELF (38.1% of 1 MB cap; 12 cryptographic gates wired) | — |
 | Differential test harness (arkworks + snarkjs fixture) | ✅ Production (Groth16 + PLONK; Phase-3 extension tracked) | — |
 | Property-test coverage (proptest, sessions 36-72) | ✅ 549 lib tests across 12 crates (+152 proptest + 9 shared primitives lifted in audit-coverage sweep) | — |
 | Audit runbook | ✅ [`docs/audit-coverage-runbook.md`](docs/audit-coverage-runbook.md) — reproduce + extend recipes for external review firms | — |
@@ -179,7 +182,8 @@ mosaic/
 
 ## MSRV
 
-Rust **1.85.0** — host workspace (cargo, clippy, rustfmt, tests).
+Rust **1.86.0**: minimum for the host workspace, checked in CI with `cargo check`.
+Clippy, rustfmt and the tests run on the pinned 1.87.0.
 Rust **1.89.0-dev** — Solana SBF target via `cargo build-sbf --tools-version v1.52`.
 
 The default `cargo-build-sbf` (platform-tools v1.51, rustc 1.84.1) can't

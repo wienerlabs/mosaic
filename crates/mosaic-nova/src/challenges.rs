@@ -99,7 +99,7 @@ pub fn derive_challenges<'b, B: SyscallBackend + ?Sized>(
     public_inputs_bytes: &[u8],
     proof: &NovaFoldingProof<'_>,
 ) -> Result<(NovaChallenges, Transcript<'b, B>), OnChainError> {
-    if !public_inputs_bytes.len().is_multiple_of(32) {
+    if public_inputs_bytes.len() % 32 != 0 {
         return Err(OnChainError::ProofLengthMismatch);
     }
     let declared_pi = public_inputs_bytes.len() / 32;
@@ -169,6 +169,7 @@ mod tests {
     use super::*;
     use crate::canonical::{sizes, FoldingVariant};
     use alloc::vec;
+    use alloc::vec::Vec;
     use mosaic_core::syscall::host::HostBackend;
     use mosaic_zk_primitives::field::fr_to_canonical_bytes;
 
@@ -185,7 +186,7 @@ mod tests {
         }
     }
 
-    fn sample_proof_bytes(num_aux: u8, n_public: u16) -> alloc::vec::Vec<u8> {
+    fn sample_proof_bytes(num_aux: u8, n_public: u16) -> Vec<u8> {
         let aux_len = (num_aux as usize) * sizes::G1_LEN;
         let pi_len = (n_public as usize) * sizes::FR_LEN;
         let total = sizes::FIXED_HEADER_LEN
@@ -210,7 +211,7 @@ mod tests {
         let vk = sample_vk();
         let proof_buf = sample_proof_bytes(0, 2);
         let proof = NovaFoldingProof::from_bytes(&proof_buf).unwrap();
-        let mut pi = alloc::vec::Vec::new();
+        let mut pi = Vec::new();
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(1u64)));
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(2u64)));
 
@@ -229,7 +230,7 @@ mod tests {
         let vk = sample_vk();
         let proof_buf = sample_proof_bytes(0, 2);
         let proof = NovaFoldingProof::from_bytes(&proof_buf).unwrap();
-        let mut pi = alloc::vec::Vec::new();
+        let mut pi = Vec::new();
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(1u64)));
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(2u64)));
 
@@ -247,7 +248,7 @@ mod tests {
 
         let proof_buf = sample_proof_bytes(0, 2);
         let proof = NovaFoldingProof::from_bytes(&proof_buf).unwrap();
-        let mut pi = alloc::vec::Vec::new();
+        let mut pi = Vec::new();
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(1u64)));
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(2u64)));
 
@@ -279,7 +280,7 @@ mod tests {
         proof_b[aux_off] = 0xBB;
         let parsed_a = NovaFoldingProof::from_bytes(&proof_a).unwrap();
         let parsed_b = NovaFoldingProof::from_bytes(&proof_b).unwrap();
-        let mut pi = alloc::vec::Vec::new();
+        let mut pi = Vec::new();
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(1u64)));
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(2u64)));
 
@@ -310,7 +311,7 @@ mod tests {
         let vk = sample_vk();
         let proof_buf = sample_proof_bytes(0, 2);
         let proof = NovaFoldingProof::from_bytes(&proof_buf).unwrap();
-        let mut pi = alloc::vec::Vec::new();
+        let mut pi = Vec::new();
         pi.extend_from_slice(&[0xFFu8; 32]); // > r
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(1u64)));
         let r = derive_challenges(&backend, &vk, &pi, &proof);
@@ -341,8 +342,8 @@ mod tests {
     use proptest::prelude::*;
 
     /// Build a 2-PI byte vector from two u64 seeds.
-    fn two_pi(a: u64, b: u64) -> alloc::vec::Vec<u8> {
-        let mut pi = alloc::vec::Vec::new();
+    fn two_pi(a: u64, b: u64) -> Vec<u8> {
+        let mut pi = Vec::new();
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(a)));
         pi.extend_from_slice(&fr_to_canonical_bytes(&Fr::from(b)));
         pi

@@ -294,31 +294,26 @@ impl Groth16VerifyingKey {
 
         let mut alpha_arr = [0u8; G1_C];
         alpha_arr.copy_from_slice(alpha_c);
-        let alpha_g1 =
-            mosaic_zk_primitives::compression::decompress_g1(backend, &alpha_arr)?;
+        let alpha_g1 = mosaic_zk_primitives::compression::decompress_g1(backend, &alpha_arr)?;
 
         let mut beta_arr = [0u8; G2_C];
         beta_arr.copy_from_slice(beta_c);
-        let beta_g2 =
-            mosaic_zk_primitives::compression::decompress_g2(backend, &beta_arr)?;
+        let beta_g2 = mosaic_zk_primitives::compression::decompress_g2(backend, &beta_arr)?;
 
         let mut gamma_arr = [0u8; G2_C];
         gamma_arr.copy_from_slice(gamma_c);
-        let gamma_g2 =
-            mosaic_zk_primitives::compression::decompress_g2(backend, &gamma_arr)?;
+        let gamma_g2 = mosaic_zk_primitives::compression::decompress_g2(backend, &gamma_arr)?;
 
         let mut delta_arr = [0u8; G2_C];
         delta_arr.copy_from_slice(delta_c);
-        let delta_g2 =
-            mosaic_zk_primitives::compression::decompress_g2(backend, &delta_arr)?;
+        let delta_g2 = mosaic_zk_primitives::compression::decompress_g2(backend, &delta_arr)?;
 
         let ic_count = ic_bytes.len() / G1_C;
         let mut ic = Vec::with_capacity(ic_count);
         for chunk in ic_bytes.chunks_exact(G1_C) {
             let mut ic_arr = [0u8; G1_C];
             ic_arr.copy_from_slice(chunk);
-            let full =
-                mosaic_zk_primitives::compression::decompress_g1(backend, &ic_arr)?;
+            let full = mosaic_zk_primitives::compression::decompress_g1(backend, &ic_arr)?;
             ic.push(full);
         }
 
@@ -332,7 +327,7 @@ impl Groth16VerifyingKey {
     }
 
     /// Encode this VK in compressed form (companion to
-    /// [`from_compressed_bytes`]). The IC vector is iterated and
+    /// [`Self::from_compressed_bytes`]). The IC vector is iterated and
     /// each element compressed; α is compressed; β/γ/δ are compressed.
     ///
     /// ## Errors
@@ -343,14 +338,10 @@ impl Groth16VerifyingKey {
         &self,
         backend: &B,
     ) -> Result<Vec<u8>, OnChainError> {
-        let alpha_c =
-            mosaic_zk_primitives::compression::compress_g1(backend, &self.alpha_g1)?;
-        let beta_c =
-            mosaic_zk_primitives::compression::compress_g2(backend, &self.beta_g2)?;
-        let gamma_c =
-            mosaic_zk_primitives::compression::compress_g2(backend, &self.gamma_g2)?;
-        let delta_c =
-            mosaic_zk_primitives::compression::compress_g2(backend, &self.delta_g2)?;
+        let alpha_c = mosaic_zk_primitives::compression::compress_g1(backend, &self.alpha_g1)?;
+        let beta_c = mosaic_zk_primitives::compression::compress_g2(backend, &self.beta_g2)?;
+        let gamma_c = mosaic_zk_primitives::compression::compress_g2(backend, &self.gamma_g2)?;
+        let delta_c = mosaic_zk_primitives::compression::compress_g2(backend, &self.delta_g2)?;
 
         let mut out = Vec::with_capacity(self.compressed_serialized_len());
         out.extend_from_slice(&alpha_c);
@@ -358,8 +349,7 @@ impl Groth16VerifyingKey {
         out.extend_from_slice(&gamma_c);
         out.extend_from_slice(&delta_c);
         for ic in &self.ic {
-            let ic_c =
-                mosaic_zk_primitives::compression::compress_g1(backend, ic)?;
+            let ic_c = mosaic_zk_primitives::compression::compress_g1(backend, ic)?;
             out.extend_from_slice(&ic_c);
         }
         Ok(out)
@@ -686,13 +676,11 @@ mod tests {
         fn proof_round_trip_with_real_generators() {
             let backend = HostBackend::new();
             let canonical = realistic_proof();
-            let compressed =
-                Groth16Proof::compress_from_canonical_bytes(&backend, &canonical)
-                    .expect("compress");
+            let compressed = Groth16Proof::compress_from_canonical_bytes(&backend, &canonical)
+                .expect("compress");
             assert_eq!(compressed.len(), Groth16Proof::COMPRESSED_LEN);
-            let decoded =
-                Groth16Proof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .expect("decompress");
+            let decoded = Groth16Proof::decompress_to_canonical_bytes(&backend, &compressed)
+                .expect("decompress");
             assert_eq!(decoded, canonical, "round-trip must be byte-identical");
         }
 
@@ -701,8 +689,7 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_proof();
             let compressed =
-                Groth16Proof::compress_from_canonical_bytes(&backend, &canonical)
-                    .unwrap();
+                Groth16Proof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
             assert_eq!(canonical.len(), 256);
             assert_eq!(compressed.len(), 128);
         }
@@ -712,12 +699,10 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = vec![0u8; PROOF_LEN];
             let compressed =
-                Groth16Proof::compress_from_canonical_bytes(&backend, &canonical)
-                    .unwrap();
+                Groth16Proof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
             assert_eq!(compressed, vec![0u8; Groth16Proof::COMPRESSED_LEN]);
             let decoded =
-                Groth16Proof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .unwrap();
+                Groth16Proof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
             assert_eq!(decoded, canonical);
         }
 
@@ -742,11 +727,9 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_proof();
             let compressed =
-                Groth16Proof::compress_from_canonical_bytes(&backend, &canonical)
-                    .unwrap();
+                Groth16Proof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
             let decoded =
-                Groth16Proof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .unwrap();
+                Groth16Proof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
             let proof = Groth16Proof::from_bytes(&decoded).expect("from_bytes parse");
             assert_eq!(proof.a.len(), G1_LEN);
             assert_eq!(proof.b.len(), G2_LEN);
@@ -761,9 +744,8 @@ mod tests {
             let vk = realistic_vk();
             let compressed = vk.to_compressed_bytes(&backend).expect("compress");
             assert_eq!(compressed.len(), vk.compressed_serialized_len());
-            let decoded =
-                Groth16VerifyingKey::from_compressed_bytes(&backend, &compressed)
-                    .expect("decompress");
+            let decoded = Groth16VerifyingKey::from_compressed_bytes(&backend, &compressed)
+                .expect("decompress");
             assert_eq!(vk, decoded, "VK round-trip must be byte-identical");
         }
 
@@ -792,8 +774,7 @@ mod tests {
             };
             let compressed = vk.to_compressed_bytes(&backend).unwrap();
             let decoded =
-                Groth16VerifyingKey::from_compressed_bytes(&backend, &compressed)
-                    .unwrap();
+                Groth16VerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
             assert_eq!(vk, decoded);
         }
 
@@ -801,8 +782,7 @@ mod tests {
         fn vk_decompress_rejects_short_buffer() {
             let backend = HostBackend::new();
             let too_short = vec![0u8; 32 + 64 * 3 - 1]; // < header
-            let r =
-                Groth16VerifyingKey::from_compressed_bytes(&backend, &too_short);
+            let r = Groth16VerifyingKey::from_compressed_bytes(&backend, &too_short);
             assert!(matches!(r, Err(OnChainError::VerifyingKeyLengthMismatch)));
         }
 

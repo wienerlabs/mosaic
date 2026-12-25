@@ -158,7 +158,7 @@ fn build_verify_ix(
         public_inputs: public_inputs.to_vec(),
     };
     let mut data = Vec::with_capacity(1 + 1 + vk.len() + proof.len() + public_inputs.len() + 16);
-    data.push(0x01); // InstructionTag::VerifyProof
+    data.push(0x01); // VerifyInstructionTag::Proof
     borsh::to_writer(&mut data, &payload).unwrap();
     Instruction {
         program_id: PROGRAM_ID,
@@ -216,10 +216,7 @@ async fn submit(
         blockhash,
     );
     let meta = banks.process_transaction_with_metadata(tx).await.unwrap();
-    let logs = meta
-        .metadata
-        .map(|m| m.log_messages)
-        .unwrap_or_default();
+    let logs = meta.metadata.map(|m| m.log_messages).unwrap_or_default();
     (meta.result, logs)
 }
 
@@ -575,7 +572,14 @@ async fn sbf_rejects_wrong_subgroup_g2_in_proof_b() {
     proof[64..192].copy_from_slice(&wrong_b);
 
     let (result, logs) = submit(
-        &banks, &payer, blockhash, 300_000, PSID_GROTH16, &vk, &proof, &pi,
+        &banks,
+        &payer,
+        blockhash,
+        300_000,
+        PSID_GROTH16,
+        &vk,
+        &proof,
+        &pi,
     )
     .await;
     assert!(
@@ -951,7 +955,7 @@ fn build_verify_compressed_ix(
     let mut data = Vec::with_capacity(
         1 + 1 + compressed_vk.len() + compressed_proof.len() + public_inputs.len() + 16,
     );
-    data.push(0x03); // InstructionTag::VerifyCompressedProof
+    data.push(0x03); // VerifyInstructionTag::CompressedProof
     borsh::to_writer(&mut data, &payload).unwrap();
     Instruction {
         program_id: PROGRAM_ID,
@@ -1007,10 +1011,7 @@ async fn sbf_verify_compressed_groth16_succeeds() {
         blockhash,
     );
     let meta = banks.process_transaction_with_metadata(tx).await.unwrap();
-    let logs = meta
-        .metadata
-        .map(|m| m.log_messages)
-        .unwrap_or_default();
+    let logs = meta.metadata.map(|m| m.log_messages).unwrap_or_default();
     assert!(
         meta.result.is_ok(),
         "compressed Groth16 must verify on-chain: {:?}\nlogs:\n{}",
@@ -1051,12 +1052,7 @@ async fn sbf_verify_compressed_rejects_fri_stark() {
     let (banks, payer, blockhash) = setup().await;
 
     let cu_ix = ComputeBudgetInstruction::set_compute_unit_limit(100_000);
-    let verify_ix = build_verify_compressed_ix(
-        PSID_FRI_STARK,
-        &[0u8; 64],
-        &[0u8; 64],
-        &[0u8; 32],
-    );
+    let verify_ix = build_verify_compressed_ix(PSID_FRI_STARK, &[0u8; 64], &[0u8; 64], &[0u8; 32]);
     let tx = Transaction::new_signed_with_payer(
         &[cu_ix, verify_ix],
         Some(&payer.pubkey()),
@@ -1085,12 +1081,8 @@ async fn sbf_verify_compressed_rejects_risc0_unimplemented() {
     let (banks, payer, blockhash) = setup().await;
 
     let cu_ix = ComputeBudgetInstruction::set_compute_unit_limit(100_000);
-    let verify_ix = build_verify_compressed_ix(
-        PSID_RISC0_STARK,
-        &[0u8; 64],
-        &[0u8; 64],
-        &[0u8; 32],
-    );
+    let verify_ix =
+        build_verify_compressed_ix(PSID_RISC0_STARK, &[0u8; 64], &[0u8; 64], &[0u8; 32]);
     let tx = Transaction::new_signed_with_payer(
         &[cu_ix, verify_ix],
         Some(&payer.pubkey()),
@@ -1151,8 +1143,7 @@ async fn sbf_verify_compressed_plonk_succeeds() {
     let vk_struct = PlonkVerifyingKey::from_bytes(&canonical_vk).expect("parse vk");
     let compressed_vk = vk_struct.to_compressed_bytes(&host).expect("compress vk");
     let compressed_proof =
-        PlonkProof::compress_from_canonical_bytes(&host, &canonical_proof)
-            .expect("compress proof");
+        PlonkProof::compress_from_canonical_bytes(&host, &canonical_proof).expect("compress proof");
 
     assert!(
         compressed_proof.len() < canonical_proof.len(),
@@ -1209,11 +1200,9 @@ async fn sbf_verify_compressed_hyperplonk_scaffold_succeeds() {
 
     let host = HostBackend::new();
     let compressed_vk =
-        HyperPlonkVerifyingKey::to_compressed_bytes(&host, &canonical_vk)
-            .expect("compress vk");
-    let compressed_proof =
-        HyperPlonkProof::compress_from_canonical_bytes(&host, &canonical_proof)
-            .expect("compress proof");
+        HyperPlonkVerifyingKey::to_compressed_bytes(&host, &canonical_vk).expect("compress vk");
+    let compressed_proof = HyperPlonkProof::compress_from_canonical_bytes(&host, &canonical_proof)
+        .expect("compress proof");
 
     assert!(
         compressed_vk.len() < canonical_vk.len(),
@@ -1227,12 +1216,8 @@ async fn sbf_verify_compressed_hyperplonk_scaffold_succeeds() {
     // HyperPlonk canonical-path bpf-bench cap = 660 K. Compression
     // adds ~92 K (12 G1 + 1 G2 decompress). 1.3 M with headroom.
     let cu_ix = ComputeBudgetInstruction::set_compute_unit_limit(1_300_000);
-    let verify_ix = build_verify_compressed_ix(
-        PSID_HYPERPLONK_KZG,
-        &compressed_vk,
-        &compressed_proof,
-        &pi,
-    );
+    let verify_ix =
+        build_verify_compressed_ix(PSID_HYPERPLONK_KZG, &compressed_vk, &compressed_proof, &pi);
     let tx = Transaction::new_signed_with_payer(
         &[cu_ix, verify_ix],
         Some(&payer.pubkey()),
@@ -1272,9 +1257,8 @@ async fn sbf_verify_compressed_halo2_scaffold_succeeds() {
     let host = HostBackend::new();
     let vk_struct = Halo2KzgVerifyingKey::from_bytes(&canonical_vk).expect("parse vk");
     let compressed_vk = vk_struct.to_compressed_bytes(&host).expect("compress vk");
-    let compressed_proof =
-        Halo2KzgProof::compress_from_canonical_bytes(&host, &canonical_proof)
-            .expect("compress proof");
+    let compressed_proof = Halo2KzgProof::compress_from_canonical_bytes(&host, &canonical_proof)
+        .expect("compress proof");
 
     assert!(
         compressed_vk.len() < canonical_vk.len(),
@@ -1286,12 +1270,8 @@ async fn sbf_verify_compressed_halo2_scaffold_succeeds() {
     );
 
     let cu_ix = ComputeBudgetInstruction::set_compute_unit_limit(1_300_000);
-    let verify_ix = build_verify_compressed_ix(
-        PSID_HALO2_KZG,
-        &compressed_vk,
-        &compressed_proof,
-        &pi,
-    );
+    let verify_ix =
+        build_verify_compressed_ix(PSID_HALO2_KZG, &compressed_vk, &compressed_proof, &pi);
     let tx = Transaction::new_signed_with_payer(
         &[cu_ix, verify_ix],
         Some(&payer.pubkey()),
@@ -1331,11 +1311,9 @@ async fn sbf_verify_compressed_nova_scaffold_succeeds() {
 
     let host = HostBackend::new();
     let compressed_vk =
-        NovaFoldingVerifyingKey::to_compressed_bytes(&host, &canonical_vk)
-            .expect("compress vk");
-    let compressed_proof =
-        NovaFoldingProof::compress_from_canonical_bytes(&host, &canonical_proof)
-            .expect("compress proof");
+        NovaFoldingVerifyingKey::to_compressed_bytes(&host, &canonical_vk).expect("compress vk");
+    let compressed_proof = NovaFoldingProof::compress_from_canonical_bytes(&host, &canonical_proof)
+        .expect("compress proof");
 
     assert!(
         compressed_vk.len() < canonical_vk.len(),
@@ -1349,12 +1327,8 @@ async fn sbf_verify_compressed_nova_scaffold_succeeds() {
     // Nova canonical-path bpf-bench cap = 1.15 M. Compression adds
     // ~110 K (13 G1 + 1 G2 decompress at default shape). 1.4 M (tx cap).
     let cu_ix = ComputeBudgetInstruction::set_compute_unit_limit(1_400_000);
-    let verify_ix = build_verify_compressed_ix(
-        PSID_NOVA_FOLDING,
-        &compressed_vk,
-        &compressed_proof,
-        &pi,
-    );
+    let verify_ix =
+        build_verify_compressed_ix(PSID_NOVA_FOLDING, &compressed_vk, &compressed_proof, &pi);
     let tx = Transaction::new_signed_with_payer(
         &[cu_ix, verify_ix],
         Some(&payer.pubkey()),

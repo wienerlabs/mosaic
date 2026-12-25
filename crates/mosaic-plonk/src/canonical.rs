@@ -195,8 +195,7 @@ impl PlonkProof<'_> {
         for _ in 0..9 {
             let mut arr = [0u8; G1_C];
             arr.copy_from_slice(&compressed[o..o + G1_C]);
-            let full =
-                mosaic_zk_primitives::compression::decompress_g1(backend, &arr)?;
+            let full = mosaic_zk_primitives::compression::decompress_g1(backend, &arr)?;
             out.extend_from_slice(&full);
             o += G1_C;
         }
@@ -292,7 +291,7 @@ impl PlonkVerifyingKey {
         }
         let mut o = 0_usize;
         macro_rules! take {
-            ($len:expr) => {{
+            ($len:expr_2021) => {{
                 let start = o;
                 o += $len;
                 let slice = bytes
@@ -436,13 +435,10 @@ impl PlonkVerifyingKey {
         let mut x2_arr = [0u8; G2_C];
         x2_arr.copy_from_slice(&bytes[o..o + G2_C]);
         o += G2_C;
-        let x2_g2 =
-            mosaic_zk_primitives::compression::decompress_g2(backend, &x2_arr)?;
+        let x2_g2 = mosaic_zk_primitives::compression::decompress_g2(backend, &x2_arr)?;
 
         // power (u32 LE)
-        let power = u32::from_le_bytes([
-            bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3],
-        ]);
+        let power = u32::from_le_bytes([bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]]);
         o += 4;
 
         // k1, k2, omega (32-byte Fr fields)
@@ -457,9 +453,7 @@ impl PlonkVerifyingKey {
         o += FR_LEN;
 
         // n_public (u32 LE)
-        let n_public = u32::from_le_bytes([
-            bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3],
-        ]);
+        let n_public = u32::from_le_bytes([bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]]);
 
         Ok(Self {
             qm_g1,
@@ -492,10 +486,8 @@ impl PlonkVerifyingKey {
         let mut out = Vec::with_capacity(Self::COMPRESSED_LEN);
 
         macro_rules! compress_g1_field {
-            ($field:expr) => {{
-                let c = mosaic_zk_primitives::compression::compress_g1(
-                    backend, &$field,
-                )?;
+            ($field:expr_2021) => {{
+                let c = mosaic_zk_primitives::compression::compress_g1(backend, &$field)?;
                 out.extend_from_slice(&c);
             }};
         }
@@ -508,8 +500,7 @@ impl PlonkVerifyingKey {
         compress_g1_field!(self.s2_g1);
         compress_g1_field!(self.s3_g1);
 
-        let x2_c =
-            mosaic_zk_primitives::compression::compress_g2(backend, &self.x2_g2)?;
+        let x2_c = mosaic_zk_primitives::compression::compress_g2(backend, &self.x2_g2)?;
         out.extend_from_slice(&x2_c);
 
         out.extend_from_slice(&self.power.to_le_bytes());
@@ -686,7 +677,7 @@ mod tests {
             // The 9 G1 + 6 Fr slices must reconstruct the original
             // buffer exactly — pin the field ordering against future
             // reorderings of `split_at` calls.
-            let mut reassembled = alloc::vec::Vec::with_capacity(PROOF_LEN);
+            let mut reassembled = Vec::with_capacity(PROOF_LEN);
             reassembled.extend_from_slice(p.a);
             reassembled.extend_from_slice(p.b);
             reassembled.extend_from_slice(p.c);
@@ -839,9 +830,9 @@ mod tests {
                 s3_g1: g1_gen,
                 x2_g2: g2_gen,
                 power: 10,
-                k1: [0u8; sizes::FR_LEN],
-                k2: [0u8; sizes::FR_LEN],
-                omega: [0u8; sizes::FR_LEN],
+                k1: [0u8; FR_LEN],
+                k2: [0u8; FR_LEN],
+                omega: [0u8; FR_LEN],
                 n_public: 3,
             }
         }
@@ -853,12 +844,10 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_proof();
             let compressed =
-                PlonkProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .expect("compress");
+                PlonkProof::compress_from_canonical_bytes(&backend, &canonical).expect("compress");
             assert_eq!(compressed.len(), PlonkProof::COMPRESSED_LEN);
-            let decoded =
-                PlonkProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .expect("decompress");
+            let decoded = PlonkProof::decompress_to_canonical_bytes(&backend, &compressed)
+                .expect("decompress");
             assert_eq!(decoded, canonical);
         }
 
@@ -867,8 +856,7 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_proof();
             let compressed =
-                PlonkProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .unwrap();
+                PlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
             let saving = canonical.len() - compressed.len();
             // 9 G1 × 32 B = 288 B saved (Fr evals stay 32 B).
             assert_eq!(saving, 288, "expected exactly 288 B saving");
@@ -879,22 +867,18 @@ mod tests {
         #[test]
         fn proof_zero_only_round_trips() {
             let backend = HostBackend::new();
-            let canonical = vec![0u8; sizes::PROOF_LEN];
+            let canonical = vec![0u8; PROOF_LEN];
             let compressed =
-                PlonkProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .unwrap();
-            let decoded =
-                PlonkProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .unwrap();
+                PlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
+            let decoded = PlonkProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
             assert_eq!(decoded, canonical);
         }
 
         #[test]
         fn proof_compress_rejects_wrong_canonical_length() {
             let backend = HostBackend::new();
-            let too_short = vec![0u8; sizes::PROOF_LEN - 1];
-            let r =
-                PlonkProof::compress_from_canonical_bytes(&backend, &too_short);
+            let too_short = vec![0u8; PROOF_LEN - 1];
+            let r = PlonkProof::compress_from_canonical_bytes(&backend, &too_short);
             assert!(matches!(r, Err(OnChainError::ProofLengthMismatch)));
         }
 
@@ -902,8 +886,7 @@ mod tests {
         fn proof_decompress_rejects_wrong_compressed_length() {
             let backend = HostBackend::new();
             let too_short = vec![0u8; PlonkProof::COMPRESSED_LEN - 1];
-            let r =
-                PlonkProof::decompress_to_canonical_bytes(&backend, &too_short);
+            let r = PlonkProof::decompress_to_canonical_bytes(&backend, &too_short);
             assert!(matches!(r, Err(OnChainError::ProofLengthMismatch)));
         }
 
@@ -912,14 +895,11 @@ mod tests {
             let backend = HostBackend::new();
             let canonical = realistic_proof();
             let compressed =
-                PlonkProof::compress_from_canonical_bytes(&backend, &canonical)
-                    .unwrap();
-            let decoded =
-                PlonkProof::decompress_to_canonical_bytes(&backend, &compressed)
-                    .unwrap();
+                PlonkProof::compress_from_canonical_bytes(&backend, &canonical).unwrap();
+            let decoded = PlonkProof::decompress_to_canonical_bytes(&backend, &compressed).unwrap();
             let proof = PlonkProof::from_bytes(&decoded).expect("from_bytes parse");
-            assert_eq!(proof.a.len(), sizes::G1_LEN);
-            assert_eq!(proof.eval_zw.len(), sizes::FR_LEN);
+            assert_eq!(proof.a.len(), G1_LEN);
+            assert_eq!(proof.eval_zw.len(), FR_LEN);
         }
 
         // ── VK tests ───────────────────────────────────────────────
@@ -930,10 +910,8 @@ mod tests {
             let vk = realistic_vk();
             let compressed = vk.to_compressed_bytes(&backend).expect("compress");
             assert_eq!(compressed.len(), PlonkVerifyingKey::COMPRESSED_LEN);
-            let decoded = PlonkVerifyingKey::from_compressed_bytes(
-                &backend, &compressed,
-            )
-            .expect("decompress");
+            let decoded = PlonkVerifyingKey::from_compressed_bytes(&backend, &compressed)
+                .expect("decompress");
             assert_eq!(vk, decoded);
         }
 
@@ -955,25 +933,23 @@ mod tests {
         fn vk_zero_only_round_trips() {
             let backend = HostBackend::new();
             let vk = PlonkVerifyingKey {
-                qm_g1: [0u8; sizes::G1_LEN],
-                ql_g1: [0u8; sizes::G1_LEN],
-                qr_g1: [0u8; sizes::G1_LEN],
-                qo_g1: [0u8; sizes::G1_LEN],
-                qc_g1: [0u8; sizes::G1_LEN],
-                s1_g1: [0u8; sizes::G1_LEN],
-                s2_g1: [0u8; sizes::G1_LEN],
-                s3_g1: [0u8; sizes::G1_LEN],
-                x2_g2: [0u8; sizes::G2_LEN],
+                qm_g1: [0u8; G1_LEN],
+                ql_g1: [0u8; G1_LEN],
+                qr_g1: [0u8; G1_LEN],
+                qo_g1: [0u8; G1_LEN],
+                qc_g1: [0u8; G1_LEN],
+                s1_g1: [0u8; G1_LEN],
+                s2_g1: [0u8; G1_LEN],
+                s3_g1: [0u8; G1_LEN],
+                x2_g2: [0u8; G2_LEN],
                 power: 0,
-                k1: [0u8; sizes::FR_LEN],
-                k2: [0u8; sizes::FR_LEN],
-                omega: [0u8; sizes::FR_LEN],
+                k1: [0u8; FR_LEN],
+                k2: [0u8; FR_LEN],
+                omega: [0u8; FR_LEN],
                 n_public: 0,
             };
             let compressed = vk.to_compressed_bytes(&backend).unwrap();
-            let decoded =
-                PlonkVerifyingKey::from_compressed_bytes(&backend, &compressed)
-                    .unwrap();
+            let decoded = PlonkVerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
             assert_eq!(vk, decoded);
         }
 
@@ -981,15 +957,11 @@ mod tests {
         fn vk_decompress_rejects_wrong_length() {
             let backend = HostBackend::new();
             let too_short = vec![0u8; PlonkVerifyingKey::COMPRESSED_LEN - 1];
-            let r = PlonkVerifyingKey::from_compressed_bytes(
-                &backend, &too_short,
-            );
+            let r = PlonkVerifyingKey::from_compressed_bytes(&backend, &too_short);
             assert!(matches!(r, Err(OnChainError::VerifyingKeyLengthMismatch)));
 
             let too_long = vec![0u8; PlonkVerifyingKey::COMPRESSED_LEN + 1];
-            let r = PlonkVerifyingKey::from_compressed_bytes(
-                &backend, &too_long,
-            );
+            let r = PlonkVerifyingKey::from_compressed_bytes(&backend, &too_long);
             assert!(matches!(r, Err(OnChainError::VerifyingKeyLengthMismatch)));
         }
 
@@ -1003,19 +975,17 @@ mod tests {
             vk.power = 0xDEAD_BEEF;
             vk.n_public = 0x1234_5678;
             // Set k1/k2/omega to distinct non-zero patterns.
-            vk.k1 = [0xAA; sizes::FR_LEN];
-            vk.k2 = [0xBB; sizes::FR_LEN];
-            vk.omega = [0xCC; sizes::FR_LEN];
+            vk.k1 = [0xAA; FR_LEN];
+            vk.k2 = [0xBB; FR_LEN];
+            vk.omega = [0xCC; FR_LEN];
 
             let compressed = vk.to_compressed_bytes(&backend).unwrap();
-            let decoded =
-                PlonkVerifyingKey::from_compressed_bytes(&backend, &compressed)
-                    .unwrap();
+            let decoded = PlonkVerifyingKey::from_compressed_bytes(&backend, &compressed).unwrap();
             assert_eq!(decoded.power, 0xDEAD_BEEF);
             assert_eq!(decoded.n_public, 0x1234_5678);
-            assert_eq!(decoded.k1, [0xAA; sizes::FR_LEN]);
-            assert_eq!(decoded.k2, [0xBB; sizes::FR_LEN]);
-            assert_eq!(decoded.omega, [0xCC; sizes::FR_LEN]);
+            assert_eq!(decoded.k1, [0xAA; FR_LEN]);
+            assert_eq!(decoded.k2, [0xBB; FR_LEN]);
+            assert_eq!(decoded.omega, [0xCC; FR_LEN]);
         }
     }
 }

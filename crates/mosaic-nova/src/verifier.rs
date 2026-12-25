@@ -269,6 +269,7 @@ impl<B: SyscallBackend + ?Sized + Send + Sync + 'static> ProofSystem for NovaFol
 mod tests {
     use super::*;
     use crate::canonical::{sizes, FoldingVariant};
+    use alloc::boxed::Box;
     use alloc::vec;
     use alloc::vec::Vec;
     use ark_bn254::Fr;
@@ -650,7 +651,7 @@ mod tests {
     }
 
     #[allow(dead_code)]
-    fn boxed(v: NovaFolding<'static, MockBackend>) -> alloc::boxed::Box<dyn ProofSystem> {
-        alloc::boxed::Box::new(v)
+    fn boxed(v: NovaFolding<'static, MockBackend>) -> Box<dyn ProofSystem> {
+        Box::new(v)
     }
 }

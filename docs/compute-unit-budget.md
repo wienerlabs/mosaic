@@ -52,16 +52,19 @@ pinned baselines — the verifier arithmetic is stable. The Phase-3
 scaffold numbers are first real measurements that corrected three
 estimate-derived caps.
 
-## Per-system targets (post-2026-06-06 sweep)
+## Per-system targets (last measured 2026-12-23)
+
+Measured by the `bench` workflow on Linux with platform tools v1.52. The same
+source built on macOS measured up to 0.7% less.
 
 | Proof system | Hard cap | Last-measured | `request_heap_frame` | Status |
 |---|---|---|---|---|
-| Groth16 BN254 | ≤180,000 | **84,027** | 32 KiB | Production ✅ |
-| Groth16 batch N=5 | ≤300,000 | **259,772** | 32 KiB | Production ✅ |
-| KZG-PLONK BN254 | ≤1,100,000 | **973,388** | 32 KiB | Production ✅ |
-| HyperPlonk-KZG | ≤1,050,000 | **900,750** | 64 KiB | Phase-3 body (scaffold) |
-| Halo2-KZG | ≤950,000 | **824,074** | 64 KiB | Phase-3 body (scaffold) |
-| Nova folding | ≤360,000 | **289,899** | 64 KiB | Phase-3 body (scaffold) |
+| Groth16 BN254 | ≤180,000 | **84,206** | 32 KiB | Production ✅ |
+| Groth16 batch N=5 | ≤300,000 | **261,484** | 32 KiB | Production ✅ |
+| KZG-PLONK BN254 | ≤1,100,000 | **978,695** | 32 KiB | Production ✅ |
+| HyperPlonk-KZG | ≤1,050,000 | **905,804** | 64 KiB | Phase-3 body (scaffold) |
+| Halo2-KZG | ≤950,000 | **860,442** | 64 KiB | Phase-3 body (scaffold) |
+| Nova folding | ≤360,000 | **291,823** | 64 KiB | Phase-3 body (scaffold) |
 | ProtoStar folding | ≤360,000 | via Nova arm | 64 KiB | Phase-3 body (shared) |
 | FRI-STARK (Plonky3) | ≤7.8M (chunked) | fixture pending ³ | 256 KiB | Phase-3 body (scaffold) |
 | Risc0 receipt | ≤14M (chunked) | — | 256 KiB | Stub (Phase 3) |

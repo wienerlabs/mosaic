@@ -26,14 +26,20 @@ pub enum DispatchOutcome {
 /// CU statistics computed at end-of-run.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CuStats {
+    /// Number of samples.
     pub samples: u64,
+    /// Smallest sample, in CU.
     pub min: u64,
+    /// Largest sample, in CU.
     pub max: u64,
+    /// Median sample, in CU.
     pub median: u64,
+    /// 95th percentile sample, in CU.
     pub p95: u64,
 }
 
 impl CuStats {
+    /// Compute the statistics. Every field is zero when `s` is empty.
     pub fn from_samples(mut s: Vec<u64>) -> Self {
         let samples = s.len() as u64;
         if s.is_empty() {
@@ -79,14 +85,23 @@ pub fn pinned_baseline(dispatch_slug: &str) -> Option<u64> {
 /// methods; the binary calls `render_markdown` at end-of-run.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SoakReport {
+    /// Start of the run, in Unix seconds.
     pub started_at_unix: u64,
+    /// End of the run, in Unix seconds. Zero until [`Self::finish`].
     pub ended_at_unix: u64,
+    /// RPC endpoint the transactions were sent to.
     pub rpc_url: String,
+    /// Address of the program under test.
     pub program_id: String,
+    /// Number of fixtures in rotation.
     pub fixture_count: usize,
+    /// Transactions recorded.
     pub total_txs: u64,
+    /// Count of [`DispatchOutcome::AcceptedValid`].
     pub accepted_valid: u64,
+    /// Count of [`DispatchOutcome::RejectedTampered`].
     pub rejected_tampered: u64,
+    /// Count of [`DispatchOutcome::UnexpectedFailure`].
     pub unexpected_failure: u64,
     /// Per-dispatch-slug CU samples (raw, capped at `MAX_SAMPLES` to
     /// keep memory bounded for very long runs).
@@ -99,28 +114,41 @@ pub struct SoakReport {
     pub cu_drift_alerts: Vec<CuDriftAlert>,
 }
 
+/// Cap on the CU samples kept per dispatch slug.
 pub const MAX_SAMPLES_PER_DISPATCH: usize = 50_000;
+/// Cap on the failure records kept per run.
 pub const MAX_UNEXPECTED_FAILURES: usize = 1_000;
 
+/// One [`DispatchOutcome::UnexpectedFailure`], kept for triage.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UnexpectedFailureRecord {
+    /// Time of the record, in Unix seconds.
     pub timestamp_unix: u64,
+    /// Signature of the failed transaction.
     pub tx_signature: String,
+    /// Error text.
     pub error_text: String,
     /// First 200 chars of program logs, for triage in the report.
     pub logs_excerpt: String,
 }
 
+/// One CU sample outside the drift tolerance.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CuDriftAlert {
+    /// Time of the record, in Unix seconds.
     pub timestamp_unix: u64,
+    /// Slug of the verifier that drifted.
     pub dispatch_slug: String,
+    /// Measured CU.
     pub measured_cu: u64,
+    /// Baseline CU from [`pinned_baseline`].
     pub baseline_cu: u64,
+    /// Absolute drift from the baseline, in percent.
     pub drift_pct: f64,
 }
 
 impl SoakReport {
+    /// Start an empty report at the current time.
     pub fn new(rpc_url: String, program_id: String) -> Self {
         Self {
             started_at_unix: now_unix(),
@@ -138,6 +166,7 @@ impl SoakReport {
         }
     }
 
+    /// Count one outcome and keep its CU sample when both `dispatch_slug` and `cu` are given.
     pub fn record_outcome(
         &mut self,
         outcome: DispatchOutcome,
@@ -158,12 +187,8 @@ impl SoakReport {
         }
     }
 
-    pub fn record_failure(
-        &mut self,
-        signature: String,
-        error_text: String,
-        logs_excerpt: String,
-    ) {
+    /// Keep a failure record, up to [`MAX_UNEXPECTED_FAILURES`].
+    pub fn record_failure(&mut self, signature: String, error_text: String, logs_excerpt: String) {
         if self.unexpected_failures.len() < MAX_UNEXPECTED_FAILURES {
             self.unexpected_failures.push(UnexpectedFailureRecord {
                 timestamp_unix: now_unix(),
@@ -174,14 +199,15 @@ impl SoakReport {
         }
     }
 
+    /// Keep a CU drift alert.
     pub fn record_drift_alert(
         &mut self,
         dispatch_slug: String,
         measured_cu: u64,
         baseline_cu: u64,
     ) {
-        let drift_pct = ((measured_cu as f64 - baseline_cu as f64).abs() * 100.0)
-            / baseline_cu as f64;
+        let drift_pct =
+            ((measured_cu as f64 - baseline_cu as f64).abs() * 100.0) / baseline_cu as f64;
         self.cu_drift_alerts.push(CuDriftAlert {
             timestamp_unix: now_unix(),
             dispatch_slug,
@@ -191,6 +217,7 @@ impl SoakReport {
         });
     }
 
+    /// Set the end time to the current time.
     pub fn finish(&mut self) {
         self.ended_at_unix = now_unix();
     }
@@ -200,18 +227,31 @@ impl SoakReport {
     pub fn render_markdown(&self) -> String {
         let duration_s = self.ended_at_unix.saturating_sub(self.started_at_unix);
         let mut out = String::new();
-        out.push_str(&format!("# Mosaic devnet soak — {}\n\n", iso_date(self.started_at_unix)));
+        out.push_str(&format!(
+            "# Mosaic devnet soak — {}\n\n",
+            iso_date(self.started_at_unix)
+        ));
         out.push_str("Generated by `cargo run -p mosaic-soak --bin soak`.\n\n");
 
         out.push_str("## Run identity\n\n");
-        out.push_str(&format!("| Field | Value |\n|---|---|\n"));
-        out.push_str(&format!("| Started | {} |\n", iso_datetime(self.started_at_unix)));
-        out.push_str(&format!("| Ended | {} |\n", iso_datetime(self.ended_at_unix)));
-        out.push_str(&format!("| Duration | {} s ({:.2} h) |\n", duration_s, duration_s as f64 / 3600.0));
+        out.push_str("| Field | Value |\n|---|---|\n");
+        out.push_str(&format!(
+            "| Started | {} |\n",
+            iso_datetime(self.started_at_unix)
+        ));
+        out.push_str(&format!(
+            "| Ended | {} |\n",
+            iso_datetime(self.ended_at_unix)
+        ));
+        out.push_str(&format!(
+            "| Duration | {} s ({:.2} h) |\n",
+            duration_s,
+            duration_s as f64 / 3600.0
+        ));
         out.push_str(&format!("| RPC URL | `{}` |\n", self.rpc_url));
         out.push_str(&format!("| Program ID | `{}` |\n", self.program_id));
         out.push_str(&format!("| Fixtures | {} |\n", self.fixture_count));
-        out.push_str("\n");
+        out.push('\n');
 
         out.push_str("## Outcomes\n\n");
         out.push_str("| Outcome | Count | Share |\n|---|---:|---:|\n");
@@ -222,16 +262,36 @@ impl SoakReport {
                 100.0 * n as f64 / self.total_txs as f64
             }
         };
-        out.push_str(&format!("| Total transactions submitted | {} | 100.00% |\n", self.total_txs));
-        out.push_str(&format!("| Valid proofs accepted | {} | {:.2}% |\n", self.accepted_valid, pct(self.accepted_valid)));
-        out.push_str(&format!("| Tampered proofs rejected | {} | {:.2}% |\n", self.rejected_tampered, pct(self.rejected_tampered)));
-        out.push_str(&format!("| Unexpected failures | {} | {:.2}% |\n", self.unexpected_failure, pct(self.unexpected_failure)));
-        out.push_str("\n");
+        out.push_str(&format!(
+            "| Total transactions submitted | {} | 100.00% |\n",
+            self.total_txs
+        ));
+        out.push_str(&format!(
+            "| Valid proofs accepted | {} | {:.2}% |\n",
+            self.accepted_valid,
+            pct(self.accepted_valid)
+        ));
+        out.push_str(&format!(
+            "| Tampered proofs rejected | {} | {:.2}% |\n",
+            self.rejected_tampered,
+            pct(self.rejected_tampered)
+        ));
+        out.push_str(&format!(
+            "| Unexpected failures | {} | {:.2}% |\n",
+            self.unexpected_failure,
+            pct(self.unexpected_failure)
+        ));
+        out.push('\n');
 
         if self.unexpected_failure == 0 {
-            out.push_str("**No unexpected failures.** Soundness boundary intact across this run.\n\n");
+            out.push_str(
+                "**No unexpected failures.** Soundness boundary intact across this run.\n\n",
+            );
         } else {
-            out.push_str(&format!("**⚠ {} unexpected failures** — investigate before mainnet.\n\n", self.unexpected_failure));
+            out.push_str(&format!(
+                "**⚠ {} unexpected failures** — investigate before mainnet.\n\n",
+                self.unexpected_failure
+            ));
         }
 
         out.push_str("## Compute-unit consumption per dispatch\n\n");
@@ -243,8 +303,16 @@ impl SoakReport {
             let drift_str = match baseline {
                 Some(b) => {
                     let drift = ((stats.median as f64 - b as f64).abs() * 100.0) / b as f64;
-                    format!("{:+.2}%", drift * (if (stats.median as i64) < b as i64 { -1.0 } else { 1.0 }))
-                }
+                    format!(
+                        "{:+.2}%",
+                        drift
+                            * (if (stats.median as i64) < b as i64 {
+                                -1.0
+                            } else {
+                                1.0
+                            })
+                    )
+                },
                 None => "—".to_string(),
             };
             out.push_str(&format!(
@@ -255,11 +323,13 @@ impl SoakReport {
                 stats.median,
                 stats.p95,
                 stats.max,
-                baseline.map(|b| b.to_string()).unwrap_or_else(|| "—".to_string()),
+                baseline
+                    .map(|b| b.to_string())
+                    .unwrap_or_else(|| "—".to_string()),
                 drift_str,
             ));
         }
-        out.push_str("\n");
+        out.push('\n');
 
         if !self.cu_drift_alerts.is_empty() {
             out.push_str("## CU drift alerts\n\n");
@@ -275,7 +345,7 @@ impl SoakReport {
                     alert.drift_pct,
                 ));
             }
-            out.push_str("\n");
+            out.push('\n');
         }
 
         if !self.unexpected_failures.is_empty() {
@@ -356,7 +426,9 @@ impl SoakReport {
         );
 
         // Per-dispatch CU gauges + the pinned baseline, labelled by slug.
-        out.push_str("# HELP mosaic_soak_cu Compute units per dispatch (min/median/p95/max + baseline).\n");
+        out.push_str(
+            "# HELP mosaic_soak_cu Compute units per dispatch (min/median/p95/max + baseline).\n",
+        );
         out.push_str("# TYPE mosaic_soak_cu gauge\n");
         for (slug, samples) in &self.cu_samples {
             let stats = CuStats::from_samples(samples.clone());
@@ -488,14 +560,21 @@ mod tests {
     #[test]
     fn record_outcome_increments_correct_counter() {
         let mut report = SoakReport::new("rpc".into(), "prog".into());
-        report.record_outcome(DispatchOutcome::AcceptedValid, Some("groth16_bn254"), Some(80_000));
+        report.record_outcome(
+            DispatchOutcome::AcceptedValid,
+            Some("groth16_bn254"),
+            Some(80_000),
+        );
         report.record_outcome(DispatchOutcome::RejectedTampered, None, None);
         report.record_outcome(DispatchOutcome::UnexpectedFailure, None, None);
         assert_eq!(report.total_txs, 3);
         assert_eq!(report.accepted_valid, 1);
         assert_eq!(report.rejected_tampered, 1);
         assert_eq!(report.unexpected_failure, 1);
-        assert_eq!(report.cu_samples.get("groth16_bn254").map(|s| s.len()), Some(1));
+        assert_eq!(
+            report.cu_samples.get("groth16_bn254").map(|s| s.len()),
+            Some(1)
+        );
     }
 
     #[test]
@@ -519,11 +598,7 @@ mod tests {
     fn record_failure_caps_at_max_unexpected_failures() {
         let mut report = SoakReport::new("rpc".into(), "prog".into());
         for i in 0..(MAX_UNEXPECTED_FAILURES + 10) {
-            report.record_failure(
-                format!("sig{i}"),
-                format!("err{i}"),
-                format!("logs{i}"),
-            );
+            report.record_failure(format!("sig{i}"), format!("err{i}"), format!("logs{i}"));
         }
         assert_eq!(report.unexpected_failures.len(), MAX_UNEXPECTED_FAILURES);
     }
@@ -557,7 +632,11 @@ mod tests {
             "MosA1cVer1f1er11111111111111111111111111111".into(),
         );
         report.fixture_count = 2;
-        report.record_outcome(DispatchOutcome::AcceptedValid, Some("groth16_bn254"), Some(83_500));
+        report.record_outcome(
+            DispatchOutcome::AcceptedValid,
+            Some("groth16_bn254"),
+            Some(83_500),
+        );
         report.record_outcome(DispatchOutcome::RejectedTampered, None, None);
         report.finish();
 
@@ -610,7 +689,11 @@ mod tests {
     #[test]
     fn render_prometheus_emits_key_metrics() {
         let mut report = SoakReport::new("rpc".into(), "prog".into());
-        report.record_outcome(DispatchOutcome::AcceptedValid, Some("groth16_bn254"), Some(84_100));
+        report.record_outcome(
+            DispatchOutcome::AcceptedValid,
+            Some("groth16_bn254"),
+            Some(84_100),
+        );
         report.record_outcome(DispatchOutcome::RejectedTampered, None, None);
         report.record_outcome(DispatchOutcome::UnexpectedFailure, None, None);
         report.record_drift_alert("groth16_bn254".into(), 100_000, 84_027);
@@ -618,10 +701,7 @@ mod tests {
         let p = report.render_prometheus();
 
         // Valid Prometheus exposition: every metric has HELP + TYPE.
-        assert_eq!(
-            p.matches("# HELP ").count(),
-            p.matches("# TYPE ").count()
-        );
+        assert_eq!(p.matches("# HELP ").count(), p.matches("# TYPE ").count());
         assert!(p.contains("mosaic_soak_total_txs 3"));
         assert!(p.contains("mosaic_soak_accepted_valid_total 1"));
         assert!(p.contains("mosaic_soak_rejected_tampered_total 1"));

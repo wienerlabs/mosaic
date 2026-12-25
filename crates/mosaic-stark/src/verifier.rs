@@ -186,7 +186,13 @@ impl<'a, B: SyscallBackend + ?Sized> FriStark<'a, B> {
             verify_path(self.backend, t_leaf, t_path, idx, proof.trace_commitment)?;
             // Constraint commitment path (session 8 addition — second
             // soundness gate closes the composition-polynomial side).
-            verify_path(self.backend, c_leaf, c_path, idx, proof.constraint_commitment)?;
+            verify_path(
+                self.backend,
+                c_leaf,
+                c_path,
+                idx,
+                proof.constraint_commitment,
+            )?;
         }
 
         // Proof-of-work grinding check (session 9). Rejects proofs
@@ -233,8 +239,7 @@ impl<'a, B: SyscallBackend + ?Sized> FriStark<'a, B> {
                 proof.fri_layer_commits,
                 proof.num_fri_layers,
             )?;
-            let betas: Vec<Goldilocks> =
-                beta_u64s.iter().map(|&b| Goldilocks::new(b)).collect();
+            let betas: Vec<Goldilocks> = beta_u64s.iter().map(|&b| Goldilocks::new(b)).collect();
 
             // 2. Parse VK's domain generator ω.
             let omega = Goldilocks::from_bytes_le(&vk.omega_g)?;
@@ -267,8 +272,7 @@ impl<'a, B: SyscallBackend + ?Sized> FriStark<'a, B> {
             //    has non-zero degree. This matches Plonky3/Winterfell
             //    semantics.
             let n_layers = proof.num_fri_layers as usize;
-            let depth = (proof.trace_log_height as usize)
-                + (proof.log_blowup as usize);
+            let depth = (proof.trace_log_height as usize) + (proof.log_blowup as usize);
             let path_bytes_per_leaf = depth * 32;
             let path_bytes_per_layer_per_query = 2 * path_bytes_per_leaf;
 
@@ -295,35 +299,25 @@ impl<'a, B: SyscallBackend + ?Sized> FriStark<'a, B> {
                 if depth > 0 {
                     for (l_idx, (f_x, f_neg_x)) in layer_evals.iter().enumerate() {
                         let layer_root_start = l_idx * 32;
-                        let layer_root = &proof.fri_layer_commits
-                            [layer_root_start..layer_root_start + 32];
-                        let path_base =
-                            (q_idx * n_layers + l_idx) * path_bytes_per_layer_per_query;
+                        let layer_root =
+                            &proof.fri_layer_commits[layer_root_start..layer_root_start + 32];
+                        let path_base = (q_idx * n_layers + l_idx) * path_bytes_per_layer_per_query;
                         let f_x_path_start = path_base;
                         let f_x_path_end = f_x_path_start + path_bytes_per_leaf;
                         let f_neg_x_path_start = f_x_path_end;
-                        let f_neg_x_path_end =
-                            f_neg_x_path_start + path_bytes_per_leaf;
+                        let f_neg_x_path_end = f_neg_x_path_start + path_bytes_per_leaf;
 
-                        let f_x_path = &proof.fri_layer_auth_paths
-                            [f_x_path_start..f_x_path_end];
-                        let f_neg_x_path = &proof.fri_layer_auth_paths
-                            [f_neg_x_path_start..f_neg_x_path_end];
+                        let f_x_path = &proof.fri_layer_auth_paths[f_x_path_start..f_x_path_end];
+                        let f_neg_x_path =
+                            &proof.fri_layer_auth_paths[f_neg_x_path_start..f_neg_x_path_end];
 
                         // Leaf digests: pad Goldilocks bytes to 32.
                         let mut f_x_leaf = [0u8; 32];
                         f_x_leaf[..8].copy_from_slice(&f_x.to_bytes_le());
                         let mut f_neg_x_leaf = [0u8; 32];
-                        f_neg_x_leaf[..8]
-                            .copy_from_slice(&f_neg_x.to_bytes_le());
+                        f_neg_x_leaf[..8].copy_from_slice(&f_neg_x.to_bytes_le());
 
-                        verify_path(
-                            self.backend,
-                            &f_x_leaf,
-                            f_x_path,
-                            global_idx,
-                            layer_root,
-                        )?;
+                        verify_path(self.backend, &f_x_leaf, f_x_path, global_idx, layer_root)?;
                         // f(-x) lives at the sibling index (toggle LSB).
                         verify_path(
                             self.backend,
@@ -425,11 +419,19 @@ impl<'a, B: SyscallBackend + ?Sized> FriStark<'a, B> {
         let qr_iter = proof
             .query_response_iter()
             .ok_or(OnChainError::ProofLengthMismatch)?;
-        for ((t_leaf, t_path, c_leaf, c_path), &idx) in
-            qr_iter.skip(start).take(span).zip(indices[start..end].iter())
+        for ((t_leaf, t_path, c_leaf, c_path), &idx) in qr_iter
+            .skip(start)
+            .take(span)
+            .zip(indices[start..end].iter())
         {
             verify_path(self.backend, t_leaf, t_path, idx, proof.trace_commitment)?;
-            verify_path(self.backend, c_leaf, c_path, idx, proof.constraint_commitment)?;
+            verify_path(
+                self.backend,
+                c_leaf,
+                c_path,
+                idx,
+                proof.constraint_commitment,
+            )?;
         }
 
         if proof.num_fri_layers > 0 {
@@ -465,10 +467,9 @@ impl<'a, B: SyscallBackend + ?Sized> FriStark<'a, B> {
                 })
                 .collect::<Result<_, _>>()?;
 
-            for q in start..end {
-                let global_idx = indices[q];
+            for (local, &global_idx) in indices[start..end].iter().enumerate() {
+                let q = start + local;
                 let x_0 = omega.pow(global_idx);
-                let local = q - start;
                 let layer_evals = &range_openings[local * n_layers..local * n_layers + n_layers];
                 verify_fri_query(layer_evals, &betas, x_0, proof.fri_final_poly)?;
 
@@ -502,10 +503,7 @@ impl<'a, B: SyscallBackend + ?Sized> FriStark<'a, B> {
     }
 }
 
-fn check_shape(
-    vk: &FriStarkVerifyingKey,
-    proof: &FriStarkProof<'_>,
-) -> Result<(), OnChainError> {
+fn check_shape(vk: &FriStarkVerifyingKey, proof: &FriStarkProof<'_>) -> Result<(), OnChainError> {
     if vk.field_id != proof.field_id
         || vk.trace_width != proof.trace_width
         || vk.trace_log_height != proof.trace_log_height
@@ -516,10 +514,7 @@ fn check_shape(
     Ok(())
 }
 
-fn verify_ood(
-    proof: &FriStarkProof<'_>,
-    challenges: &StarkChallenges,
-) -> Result<(), OnChainError> {
+fn verify_ood(proof: &FriStarkProof<'_>, challenges: &StarkChallenges) -> Result<(), OnChainError> {
     if proof.ood_evals.is_empty() {
         return Ok(());
     }
@@ -575,6 +570,7 @@ impl<B: SyscallBackend + ?Sized + Send + Sync + 'static> ProofSystem for FriStar
 mod tests {
     use super::*;
     use crate::canonical::{sizes, StarkFieldId};
+    use alloc::boxed::Box;
     use alloc::vec;
 
     struct MockBackend;
@@ -584,14 +580,14 @@ mod tests {
             _op: mosaic_core::syscall::AltBn128Op,
             _endianness: mosaic_core::syscall::InputEndianness,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn alt_bn128_compression(
             &self,
             _op: mosaic_core::syscall::AltBn128Compress,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn poseidon(
@@ -635,19 +631,22 @@ mod tests {
         let depth = (log_h as usize) + (log_blowup as usize);
         let per_query = 2 * (sizes::DIGEST_LEN + depth * sizes::DIGEST_LEN);
         let query_bytes = (num_q as usize) * per_query;
-        let fri_openings_bytes =
-            (num_q as usize) * (num_fri as usize) * FRI_LAYER_OPENING_LEN;
-        let auth_paths_bytes = (num_q as usize)
-            * (num_fri as usize)
-            * 2
-            * depth
-            * sizes::DIGEST_LEN;
+        let fri_openings_bytes = (num_q as usize) * (num_fri as usize) * FRI_LAYER_OPENING_LEN;
+        let auth_paths_bytes =
+            (num_q as usize) * (num_fri as usize) * 2 * depth * sizes::DIGEST_LEN;
         let total = sizes::FIXED_HEADER_LEN
             + 2 * sizes::DIGEST_LEN
             + (num_fri as usize) * sizes::DIGEST_LEN
-            + 4 + ood_bytes + 4 + final_bytes + 4 + query_bytes
-            + 4 + fri_openings_bytes
-            + 4 + auth_paths_bytes
+            + 4
+            + ood_bytes
+            + 4
+            + final_bytes
+            + 4
+            + query_bytes
+            + 4
+            + fri_openings_bytes
+            + 4
+            + auth_paths_bytes
             + sizes::POW_NONCE_LEN;
         let mut buf = vec![0u8; total];
         buf[0] = field as u8;
@@ -679,12 +678,7 @@ mod tests {
         buf
     }
 
-    fn matching_vk(
-        field: StarkFieldId,
-        log_h: u16,
-        width: u32,
-        log_blowup: u8,
-    ) -> Vec<u8> {
+    fn matching_vk(field: StarkFieldId, log_h: u16, width: u32, log_blowup: u8) -> Vec<u8> {
         FriStarkVerifyingKey {
             field_id: field,
             trace_width: width,
@@ -718,7 +712,10 @@ mod tests {
             *byte = 0xAB;
         }
         let r = FriStark::verify(&v, &vk, &proof, &[]);
-        assert!(r.is_ok(), "depth-0 dual Merkle check should pass, got {r:?}");
+        assert!(
+            r.is_ok(),
+            "depth-0 dual Merkle check should pass, got {r:?}"
+        );
     }
 
     /// Session-8 trace-side soundness: trace_commitment mismatches
@@ -800,7 +797,10 @@ mod tests {
         // fold chain produces 0 regardless of β, matches claimed 0.
 
         let r = FriStark::verify(&v, &vk_bytes, &proof, &[]);
-        assert!(r.is_ok(), "FRI fold chain with zero openings should pass, got {r:?}");
+        assert!(
+            r.is_ok(),
+            "FRI fold chain with zero openings should pass, got {r:?}"
+        );
     }
 
     /// Builds a valid depth-zero proof with `n` queries, identical in
@@ -840,17 +840,21 @@ mod tests {
         assert_eq!(n, 4);
 
         // Two contiguous batches covering all four queries.
-        v.verify_query_range(&vk, &proof, &[], 0, 2).expect("range 0..2");
-        v.verify_query_range(&vk, &proof, &[], 2, 4).expect("range 2..4");
+        v.verify_query_range(&vk, &proof, &[], 0, 2)
+            .expect("range 0..2");
+        v.verify_query_range(&vk, &proof, &[], 2, 4)
+            .expect("range 2..4");
         // Single full range is equivalent.
-        v.verify_query_range(&vk, &proof, &[], 0, 4).expect("range 0..4");
+        v.verify_query_range(&vk, &proof, &[], 0, 4)
+            .expect("range 0..4");
         // Per-query batches.
         for q in 0..4u16 {
             v.verify_query_range(&vk, &proof, &[], q, q + 1)
                 .unwrap_or_else(|e| panic!("single-query range {q} should pass: {e:?}"));
         }
         // Empty range is a no-op.
-        v.verify_query_range(&vk, &proof, &[], 2, 2).expect("empty range");
+        v.verify_query_range(&vk, &proof, &[], 2, 2)
+            .expect("empty range");
     }
 
     #[test]
@@ -977,8 +981,7 @@ mod tests {
         // Tamper with fri_final_poly's constant coefficient (c_0 = 1).
         // Layout order: FIXED_HEADER + 2·DIGEST + num_fri·DIGEST +
         //   len_prefix_4 + ood_bytes_(10·8=80) + len_prefix_4 + c_0 (first byte).
-        let fri_layer_off = sizes::FIXED_HEADER_LEN + 2 * sizes::DIGEST_LEN
-            + 1 * sizes::DIGEST_LEN; // num_fri = 1
+        let fri_layer_off = sizes::FIXED_HEADER_LEN + 2 * sizes::DIGEST_LEN + sizes::DIGEST_LEN; // num_fri = 1
         let ood_prefix_off = fri_layer_off;
         let ood_len = 10 * StarkFieldId::Goldilocks.field_elem_bytes(); // 80
         let final_prefix_off = ood_prefix_off + 4 + ood_len;
@@ -1073,7 +1076,7 @@ mod tests {
     }
 
     #[allow(dead_code)]
-    fn boxed(v: FriStark<'static, MockBackend>) -> alloc::boxed::Box<dyn ProofSystem> {
-        alloc::boxed::Box::new(v)
+    fn boxed(v: FriStark<'static, MockBackend>) -> Box<dyn ProofSystem> {
+        Box::new(v)
     }
 }

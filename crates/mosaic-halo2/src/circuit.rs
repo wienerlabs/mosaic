@@ -22,6 +22,8 @@
 //! Richer custom-gate families and multi-lookup circuits land in
 //! session 4e when real fixtures drive the extension.
 
+use crate::challenges::Halo2Challenges;
+use alloc::vec::Vec;
 use ark_bn254::Fr;
 use ark_ff::{Field, Zero};
 use mosaic_core::OnChainError;
@@ -236,10 +238,10 @@ pub fn lookup_expr(lookup: &LookupEvals, theta: &Fr) -> Result<Fr, OnChainError>
 pub struct MultiColumnLookupEvals {
     /// `k` input column evaluations at ξ. Empty input is rejected as
     /// `ProofLengthMismatch`.
-    pub input_cols: alloc::vec::Vec<Fr>,
+    pub input_cols: Vec<Fr>,
     /// `k` table column evaluations at ξ. Length must equal
     /// `input_cols.len()`.
-    pub table_cols: alloc::vec::Vec<Fr>,
+    pub table_cols: Vec<Fr>,
     /// Multiplicity polynomial evaluation `m(ξ)`.
     pub m: Fr,
 }
@@ -255,11 +257,7 @@ impl MultiColumnLookupEvals {
     ///
     /// - [`OnChainError::ProofLengthMismatch`] if `input_cols` is
     ///   empty or its length disagrees with `table_cols`.
-    pub fn try_new(
-        input_cols: alloc::vec::Vec<Fr>,
-        table_cols: alloc::vec::Vec<Fr>,
-        m: Fr,
-    ) -> Result<Self, OnChainError> {
+    pub fn try_new(input_cols: Vec<Fr>, table_cols: Vec<Fr>, m: Fr) -> Result<Self, OnChainError> {
         if input_cols.is_empty() || input_cols.len() != table_cols.len() {
             return Err(OnChainError::ProofLengthMismatch);
         }
@@ -284,7 +282,7 @@ impl MultiColumnLookupEvals {
     /// scaffold proof layout (which carries one (input, table, m)
     /// tuple) can promote it to the new audit-gate API without any
     /// wire-format change. The
-    /// [`prop_basic_lookup_promotes_to_multi_arity_1`] proptest pins
+    /// `prop_basic_lookup_promotes_to_multi_arity_1` proptest pins
     /// the algebraic equivalence — [`lookup_expr`] and
     /// [`multi_column_lookup_expr`] must agree byte-for-byte at
     /// arity 1 because the θ-power weighting collapses
@@ -417,12 +415,15 @@ pub fn combined_expr(
     selectors: &SelectorEvals,
     perm: &PermutationEvals,
     lookup: &LookupEvals,
-    theta: &Fr,
-    beta: &Fr,
-    gamma: &Fr,
-    y: &Fr,
-    xi: &Fr,
+    challenges: &Halo2Challenges,
 ) -> Result<Fr, OnChainError> {
+    let Halo2Challenges {
+        theta,
+        beta,
+        gamma,
+        y,
+        xi,
+    } = challenges;
     let gate = gate_expr(wires, selectors);
     let perm_value = permutation_expr(wires, perm, beta, gamma, xi);
     let lookup_value = lookup_expr(lookup, theta)?;
@@ -451,18 +452,20 @@ pub fn combined_expr(
 ///   columns.
 /// - [`OnChainError::InternalInvariantViolation`] — `θ = 0` or
 ///   denominator inverse failure.
-#[allow(clippy::too_many_arguments)]
 pub fn combined_expr_multi_column(
     wires: &WireEvals,
     selectors: &SelectorEvals,
     perm: &PermutationEvals,
     lookup: &MultiColumnLookupEvals,
-    theta: &Fr,
-    beta: &Fr,
-    gamma: &Fr,
-    y: &Fr,
-    xi: &Fr,
+    challenges: &Halo2Challenges,
 ) -> Result<Fr, OnChainError> {
+    let Halo2Challenges {
+        theta,
+        beta,
+        gamma,
+        y,
+        xi,
+    } = challenges;
     let gate = gate_expr(wires, selectors);
     let perm_value = permutation_expr(wires, perm, beta, gamma, xi);
     let lookup_value = multi_column_lookup_expr(lookup, theta)?;
@@ -508,18 +511,20 @@ pub fn combined_expr_multi_column(
 /// Propagates errors from [`multi_column_lookup_expr`] for any
 /// lookup in the slice (empty cols, arity mismatch, θ = 0, or
 /// denominator inverse failure).
-#[allow(clippy::too_many_arguments)]
 pub fn combined_expr_multi_lookup(
     wires: &WireEvals,
     selectors: &SelectorEvals,
     perm: &PermutationEvals,
     lookups: &[MultiColumnLookupEvals],
-    theta: &Fr,
-    beta: &Fr,
-    gamma: &Fr,
-    y: &Fr,
-    xi: &Fr,
+    challenges: &Halo2Challenges,
 ) -> Result<Fr, OnChainError> {
+    let Halo2Challenges {
+        theta,
+        beta,
+        gamma,
+        y,
+        xi,
+    } = challenges;
     let gate = gate_expr(wires, selectors);
     let perm_value = permutation_expr(wires, perm, beta, gamma, xi);
 
@@ -720,23 +725,15 @@ mod tests {
             table: Fr::rand(&mut r),
             m: Fr::rand(&mut r),
         };
-        let theta = Fr::rand(&mut r);
-        let beta = Fr::rand(&mut r);
-        let gamma = Fr::rand(&mut r);
-        let xi = Fr::rand(&mut r);
+        let challenges = Halo2Challenges {
+            theta: Fr::rand(&mut r),
+            beta: Fr::rand(&mut r),
+            gamma: Fr::rand(&mut r),
+            y: Fr::zero(),
+            xi: Fr::rand(&mut r),
+        };
 
-        let combined = combined_expr(
-            &wires,
-            &s,
-            &perm,
-            &lookup,
-            &theta,
-            &beta,
-            &gamma,
-            &Fr::zero(),
-            &xi,
-        )
-        .unwrap();
+        let combined = combined_expr(&wires, &s, &perm, &lookup, &challenges).unwrap();
         assert_eq!(combined, gate_expr(&wires, &s));
     }
 
@@ -773,31 +770,16 @@ mod tests {
         let beta = Fr::rand(&mut r);
         let gamma = Fr::rand(&mut r);
         let xi = Fr::rand(&mut r);
+        let with_y = |y: u64| Halo2Challenges {
+            theta,
+            beta,
+            gamma,
+            y: Fr::from(y),
+            xi,
+        };
 
-        let a = combined_expr(
-            &wires,
-            &s,
-            &perm,
-            &lookup,
-            &theta,
-            &beta,
-            &gamma,
-            &Fr::from(1u64),
-            &xi,
-        )
-        .unwrap();
-        let b = combined_expr(
-            &wires,
-            &s,
-            &perm,
-            &lookup,
-            &theta,
-            &beta,
-            &gamma,
-            &Fr::from(2u64),
-            &xi,
-        )
-        .unwrap();
+        let a = combined_expr(&wires, &s, &perm, &lookup, &with_y(1)).unwrap();
+        let b = combined_expr(&wires, &s, &perm, &lookup, &with_y(2)).unwrap();
         assert_ne!(a, b, "combined expression should depend on y");
     }
 
@@ -811,8 +793,8 @@ mod tests {
     fn multi_column_lookup_rejects_empty() {
         let theta = Fr::from(7u64);
         let lookup = MultiColumnLookupEvals {
-            input_cols: alloc::vec::Vec::new(),
-            table_cols: alloc::vec::Vec::new(),
+            input_cols: Vec::new(),
+            table_cols: Vec::new(),
             m: Fr::from(1u64),
         };
         assert!(matches!(
@@ -955,11 +937,7 @@ mod tests {
 
     #[test]
     fn try_new_rejects_empty() {
-        let r = MultiColumnLookupEvals::try_new(
-            alloc::vec::Vec::new(),
-            alloc::vec::Vec::new(),
-            Fr::from(1u64),
-        );
+        let r = MultiColumnLookupEvals::try_new(Vec::new(), Vec::new(), Fr::from(1u64));
         assert!(matches!(r, Err(OnChainError::ProofLengthMismatch)));
     }
 
@@ -1043,8 +1021,8 @@ mod tests {
     fn verify_lookup_identity_propagates_input_validation_errors() {
         // Empty cols → ProofLengthMismatch (NOT SumcheckFailed).
         let lookup = MultiColumnLookupEvals {
-            input_cols: alloc::vec::Vec::new(),
-            table_cols: alloc::vec::Vec::new(),
+            input_cols: Vec::new(),
+            table_cols: Vec::new(),
             m: Fr::from(1u64),
         };
         let theta = Fr::from(7u64);
@@ -1096,7 +1074,7 @@ mod tests {
             theta_seed in 2u64..=u64::MAX,
         ) {
             let mut r = rng(seed);
-            let cols: alloc::vec::Vec<Fr> =
+            let cols: Vec<Fr> =
                 (0..arity).map(|_| Fr::rand(&mut r)).collect();
             let lookup = MultiColumnLookupEvals::try_new(
                 cols.clone(),
@@ -1125,7 +1103,7 @@ mod tests {
         ) {
             prop_assume!(mismatch_idx < arity);
             let mut r = rng(seed);
-            let mut input_cols: alloc::vec::Vec<Fr> =
+            let mut input_cols: Vec<Fr> =
                 (0..arity).map(|_| Fr::rand(&mut r)).collect();
             let table_cols = input_cols.clone();
             // Tamper one column on the input side.
@@ -1156,7 +1134,7 @@ mod tests {
             theta_seed in 2u64..=u64::MAX,
         ) {
             let mut r = rng(seed);
-            let cols: alloc::vec::Vec<Fr> =
+            let cols: Vec<Fr> =
                 (0..arity).map(|_| Fr::rand(&mut r)).collect();
             let lookup = MultiColumnLookupEvals::try_new(
                 cols.clone(),
@@ -1204,7 +1182,7 @@ mod tests {
             table: Fr::from(200u64),
             m: Fr::from(300u64),
         };
-        let via_method = MultiColumnLookupEvals::from_basic(basic.clone());
+        let via_method = MultiColumnLookupEvals::from_basic(basic);
         let via_trait: MultiColumnLookupEvals = basic.into();
         assert_eq!(via_method, via_trait);
     }

@@ -77,11 +77,14 @@ jobs:
       #   the log but do NOT fail CI. Audit firms can read the lint log to
       #   see what's suppressed and why.
       #
-      # The blanket `-D warnings` would promote pedantic noise to error;
-      # we deliberately list only the deny categories we actually want
-      # to fail on.
+      # The blanket `-D warnings` in RUSTFLAGS would promote pedantic noise
+      # to error; `--force-warn` keeps those three groups at warn while
+      # every other enabled lint still fails the job.
       - run: |
           cargo clippy --workspace --all-features --all-targets -- \
+            --force-warn clippy::pedantic \
+            --force-warn clippy::nursery \
+            --force-warn clippy::cargo \
             -D clippy::correctness \
             -D clippy::suspicious \
             -D clippy::todo \
@@ -102,12 +105,6 @@ jobs:
   test-host:
     name: tests (host)
     runs-on: ubuntu-latest
-    env:
-      # Needed by crates/mosaic-program/tests/verify_proof_sbf.rs; when
-      # the SBF artifact is missing the test self-skips, so this env var
-      # is only load-bearing in the test-sbf job below.
-      BPF_OUT_DIR: ${{ github.workspace }}/target/deploy
-      SBF_OUT_DIR: ${{ github.workspace }}/target/deploy
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -127,7 +124,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Install Solana CLI
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/v3.0.15/install)"
+          curl -sSfL https://release.anza.xyz/v3.0.14/install -o "$RUNNER_TEMP/solana-install.sh"
+          sh "$RUNNER_TEMP/solana-install.sh"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
       - name: Build SBF program
         run: cargo build-sbf --tools-version v1.52 --manifest-path crates/mosaic-program/Cargo.toml
@@ -182,7 +180,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Solana CLI
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/v3.0.15/install)"
+          curl -sSfL https://release.anza.xyz/v3.0.14/install -o "$RUNNER_TEMP/solana-install.sh"
+          sh "$RUNNER_TEMP/solana-install.sh"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
       # platform-tools v1.52 ships rustc 1.89.0-dev; needed because some
       # transitive deps (constant_time_eq 0.4.x via blake3) require
@@ -223,6 +222,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.85.0
+      - uses: dtolnay/rust-toolchain@1.86.0
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check --workspace --all-features
+      - run: cargo +1.86.0 check --workspace --all-features

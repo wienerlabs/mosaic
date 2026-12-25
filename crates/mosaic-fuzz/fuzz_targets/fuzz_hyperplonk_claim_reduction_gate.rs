@@ -98,10 +98,5 @@ fuzz_target!(|data: &[u8]| {
     };
 
     // Either Ok(()) or any documented Err variant is acceptable.
-    let _ = verify_sumcheck_claim_reduction(
-        final_evals,
-        &challenges,
-        &vk,
-        &sumcheck_final_claim,
-    );
+    let _ = verify_sumcheck_claim_reduction(final_evals, &challenges, &vk, &sumcheck_final_claim);
 });

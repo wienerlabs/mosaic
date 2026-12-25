@@ -27,9 +27,9 @@ use solana_sdk::{
     instruction::{AccountMeta, Instruction},
     pubkey::Pubkey,
     signature::{Keypair, Signer},
-    system_program,
     transaction::Transaction,
 };
+use solana_sdk_ids::system_program;
 
 const PROOF_SYSTEM_GROTH16: u8 = 0x01;
 
@@ -167,7 +167,7 @@ fn build_commit_and_verify_ix(
 
 #[tokio::test]
 async fn init_then_cancel_refunds_rent() {
-    let (mut banks, payer, recent_blockhash) = setup().await;
+    let (banks, payer, recent_blockhash) = setup().await;
     let session_id = [11_u8; 32];
     let total_len = 1024_u32;
     let h_0 = compute_h0(&session_id, total_len, PROOF_SYSTEM_GROTH16);
@@ -237,7 +237,7 @@ async fn init_then_cancel_refunds_rent() {
 
 #[tokio::test]
 async fn append_chunk_advances_state() {
-    let (mut banks, payer, blockhash) = setup().await;
+    let (banks, payer, blockhash) = setup().await;
     let session_id = [22_u8; 32];
     let total_len = 4_u32;
     let h_0 = compute_h0(&session_id, total_len, PROOF_SYSTEM_GROTH16);
@@ -277,7 +277,7 @@ async fn append_chunk_advances_state() {
 
 #[tokio::test]
 async fn wrong_payer_rejected() {
-    let (mut banks, alice, blockhash) = setup().await;
+    let (banks, alice, blockhash) = setup().await;
     let bob = Keypair::new();
 
     let session_id = [33_u8; 32];
@@ -319,7 +319,7 @@ async fn wrong_payer_rejected() {
 
 #[tokio::test]
 async fn out_of_order_chunk_rejected() {
-    let (mut banks, payer, blockhash) = setup().await;
+    let (banks, payer, blockhash) = setup().await;
     let session_id = [44_u8; 32];
     let total_len = 4_u32;
     let h_0 = compute_h0(&session_id, total_len, PROOF_SYSTEM_GROTH16);
@@ -351,7 +351,7 @@ async fn out_of_order_chunk_rejected() {
 
 #[tokio::test]
 async fn commit_with_wrong_hash_rejected() {
-    let (mut banks, payer, blockhash) = setup().await;
+    let (banks, payer, blockhash) = setup().await;
     let session_id = [55_u8; 32];
     let total_len = 2_u32;
     let h_0 = compute_h0(&session_id, total_len, PROOF_SYSTEM_GROTH16);
@@ -403,7 +403,7 @@ async fn commit_with_wrong_hash_rejected() {
 
 #[tokio::test]
 async fn cancel_expired_before_expiry_rejected() {
-    let (mut banks, payer, blockhash) = setup().await;
+    let (banks, payer, blockhash) = setup().await;
     let session_id = [66_u8; 32];
     let total_len = 4_u32;
     let h_0 = compute_h0(&session_id, total_len, PROOF_SYSTEM_GROTH16);
@@ -458,7 +458,7 @@ async fn cancel_expired_before_expiry_rejected() {
 /// audit-coverage planned-beyond list.
 #[tokio::test]
 async fn commit_and_verify_dispatches_to_verifier() {
-    let (mut banks, payer, blockhash) = setup().await;
+    let (banks, payer, blockhash) = setup().await;
     let session_id = [88_u8; 32];
     let total_len = 2_u32;
     let h_0 = compute_h0(&session_id, total_len, PROOF_SYSTEM_GROTH16);
@@ -515,7 +515,7 @@ async fn commit_and_verify_dispatches_to_verifier() {
 
 #[tokio::test]
 async fn double_init_rejected() {
-    let (mut banks, payer, blockhash) = setup().await;
+    let (banks, payer, blockhash) = setup().await;
     let session_id = [77_u8; 32];
     let total_len = 4_u32;
     let h_0 = compute_h0(&session_id, total_len, PROOF_SYSTEM_GROTH16);

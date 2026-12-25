@@ -62,9 +62,8 @@ fn bench_nova_consistency_gate(c: &mut Criterion) {
 
     c.bench_function("nova_consistency_gate_host_honest", |b| {
         b.iter(|| {
-            let _ = verify_folding_consistency(
-                &backend, &g1, &zero, &g1, &zero, &zero, &g1, &g1, &r,
-            );
+            let _ =
+                verify_folding_consistency(&backend, &g1, &zero, &g1, &zero, &zero, &g1, &g1, &r);
         });
     });
 }
@@ -94,14 +93,8 @@ fn bench_halo2_lookup_gate(c: &mut Criterion) {
 
     // Arity-4 satisfying tuple — surfaces the cost growth from
     // additional θ-power computation + inner products.
-    let cols: alloc::vec::Vec<Fr> =
-        (0..4).map(|i| Fr::from(7u64 + i as u64)).collect();
-    let lookup_a4 = MultiColumnLookupEvals::try_new(
-        cols.clone(),
-        cols,
-        Fr::from(1u64),
-    )
-    .unwrap();
+    let cols: Vec<Fr> = (0..4).map(|i| Fr::from(7u64 + i as u64)).collect();
+    let lookup_a4 = MultiColumnLookupEvals::try_new(cols.clone(), cols, Fr::from(1u64)).unwrap();
     c.bench_function("halo2_lookup_gate_host_arity_4_honest", |b| {
         b.iter(|| {
             let _ = verify_multi_column_lookup_identity(&lookup_a4, &theta);
@@ -126,7 +119,7 @@ fn bench_stark_fri_query_gate(c: &mut Criterion) {
 
     // f_1(t) = c_0 + β·c_1 (constant after one fold).
     let f1_const = c_0.add(beta.mul(c_1));
-    let final_poly_bytes: alloc::vec::Vec<u8> = f1_const.to_bytes_le().to_vec();
+    let final_poly_bytes: Vec<u8> = f1_const.to_bytes_le().to_vec();
 
     let layer_evals = [(f_x, f_neg_x)];
     let betas = [beta];
@@ -154,7 +147,7 @@ fn bench_hyperplonk_claim_reduction_gate(c: &mut Criterion) {
     const FINAL_EVALS: usize = 12;
 
     // Zero baseline: every eval = 0 ⇒ expected claim = 0.
-    let evals: alloc::vec::Vec<u8> = alloc::vec![0u8; FINAL_EVALS * FR_LEN];
+    let evals: Vec<u8> = alloc::vec![0u8; FINAL_EVALS * FR_LEN];
     let challenges = PreSumcheckChallenges {
         alpha: Fr::from(7u64),
         beta: Fr::from(11u64),

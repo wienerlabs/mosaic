@@ -38,16 +38,24 @@ use crate::puzzles::Grid;
 /// the demo's provenance panel.
 #[derive(Debug, Clone, Copy)]
 pub struct ConstraintBreakdown {
+    /// In-range chain constraints.
     pub in_range_chain: usize,
+    /// In-range terminator constraints.
     pub in_range_terminator: usize,
+    /// Square allocation constraints.
     pub square_allocation: usize,
+    /// Clue match constraints.
     pub clue_match: usize,
+    /// Clue match zero constraints.
     pub clue_match_zero: usize,
+    /// Group sum constraints.
     pub group_sum: usize,
+    /// Group sum-of-squares constraints.
     pub group_sum_of_squares: usize,
 }
 
 impl ConstraintBreakdown {
+    /// Breakdown for the 9x9 board.
     pub const SUDOKU_9X9: Self = Self {
         in_range_chain: 81 * 8,
         in_range_terminator: 81,
@@ -58,6 +66,7 @@ impl ConstraintBreakdown {
         group_sum_of_squares: 27,
     };
 
+    /// Total number of constraints.
     #[must_use]
     pub const fn total(self) -> usize {
         self.in_range_chain
@@ -78,6 +87,7 @@ impl ConstraintBreakdown {
 /// public-input count, so always pass the real clues even at setup.
 #[derive(Clone)]
 pub struct SudokuCircuit {
+    /// Puzzle clues, row-major; `0` marks an unknown cell.
     pub clues: Grid,
     /// `None` during `Groth16::circuit_specific_setup`; `Some(grid)`
     /// during `Groth16::prove`.
@@ -118,8 +128,7 @@ impl ConstraintSynthesizer<Fr> for SudokuCircuit {
             let mut prev: LinearCombination<Fr> = lc!() + v - (Fr::ONE, Variable::One);
 
             for k in 2u64..=9 {
-                let factor: LinearCombination<Fr> =
-                    lc!() + v - (Fr::from(k), Variable::One);
+                let factor: LinearCombination<Fr> = lc!() + v - (Fr::from(k), Variable::One);
                 let product_value = || -> Result<Fr, SynthesisError> {
                     let s = self
                         .solution
@@ -268,7 +277,9 @@ mod tests {
             clues: PUZZLE_INKALA_2010,
             solution: Some(SOLUTION_INKALA_2010),
         };
-        circuit.generate_constraints(cs.clone()).expect("synthesize");
+        circuit
+            .generate_constraints(cs.clone())
+            .expect("synthesize");
         assert!(cs.is_satisfied().unwrap(), "constraints must be satisfied");
         let num_constraints = cs.num_constraints();
         let expected = ConstraintBreakdown::SUDOKU_9X9.total();
@@ -288,7 +299,9 @@ mod tests {
             clues: PUZZLE_INKALA_2010,
             solution: Some(bad),
         };
-        circuit.generate_constraints(cs.clone()).expect("synthesize");
+        circuit
+            .generate_constraints(cs.clone())
+            .expect("synthesize");
         assert!(
             !cs.is_satisfied().unwrap(),
             "swapped-cell solution must NOT satisfy the constraints",

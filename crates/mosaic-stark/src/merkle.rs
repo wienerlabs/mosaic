@@ -48,7 +48,7 @@ pub fn verify_path<B: SyscallBackend + ?Sized>(
     if leaf.len() != DIGEST_LEN || expected_root.len() != DIGEST_LEN {
         return Err(OnChainError::ProofLengthMismatch);
     }
-    if !path.len().is_multiple_of(DIGEST_LEN) {
+    if path.len() % DIGEST_LEN != 0 {
         return Err(OnChainError::ProofLengthMismatch);
     }
     let depth = path.len() / DIGEST_LEN;
@@ -72,7 +72,7 @@ pub fn verify_path<B: SyscallBackend + ?Sized>(
         index >>= 1;
     }
 
-    if &current != expected_root {
+    if current != *expected_root {
         return Err(OnChainError::VerificationFailed);
     }
     Ok(())
@@ -167,8 +167,7 @@ mod tests {
     #[test]
     fn verify_path_accepts_8_leaves() {
         let backend = HostBackend::new();
-        let leaves: alloc::vec::Vec<[u8; DIGEST_LEN]> =
-            (0..8).map(|i| [i as u8; DIGEST_LEN]).collect();
+        let leaves: Vec<[u8; DIGEST_LEN]> = (0..8).map(|i| [i as u8; DIGEST_LEN]).collect();
         let root = construct_root(&backend, &leaves).unwrap();
         for idx in 0..8 {
             let path = construct_path(&backend, &leaves, idx).unwrap();

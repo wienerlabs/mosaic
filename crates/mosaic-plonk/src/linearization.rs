@@ -33,7 +33,7 @@ use crate::{
 };
 use alloc::vec::Vec;
 use ark_bn254::Fr;
-use ark_ff::{Field, One, Zero};
+use ark_ff::{One, Zero};
 use mosaic_core::{
     syscall::{AltBn128Op, InputEndianness, SyscallBackend},
     OnChainError,
@@ -44,12 +44,17 @@ use mosaic_core::{
 #[derive(Debug, Clone)]
 pub struct ComputedScalars {
     // ----- challenges as Fr -----
+    /// Permutation challenge β.
     pub beta: Fr,
+    /// Permutation challenge γ.
     pub gamma: Fr,
+    /// Quotient challenge α.
     pub alpha: Fr,
+    /// Evaluation challenge ξ.
     pub xi: Fr,
-    /// v_powers[i] = v^i; v_powers[0] = 1 (unused padding), v_powers[1..=5] used.
+    /// `v_powers[i] = v^i`; `v_powers[0] = 1` (unused padding), `v_powers[1..=5]` used.
     pub v_powers: [Fr; 6],
+    /// Multipoint evaluation challenge u.
     pub u: Fr,
 
     // ----- domain-dependent computations -----
@@ -65,7 +70,9 @@ pub struct ComputedScalars {
     pub r0: Fr,
 
     // ----- VK constants as Fr -----
+    /// Coset constant k1.
     pub k1: Fr,
+    /// Coset constant k2.
     pub k2: Fr,
     /// Primitive n-th root of unity for the evaluation domain.
     pub omega: Fr,
@@ -409,7 +416,7 @@ pub fn compute_b1<B: SyscallBackend + ?Sized>(
 /// Call `alt_bn128_pairing` with the 2-pair input and assert the
 /// result byte is 0x01.
 ///
-/// Pairing equation:  e(-A1, X_2) · e(B1, [1]_2) = 1
+/// Pairing equation: `e(-A1, X_2) · e(B1, [1]_2) = 1`
 pub fn verify_pairing<B: SyscallBackend + ?Sized>(
     backend: &B,
     vk: &PlonkVerifyingKey,
@@ -569,10 +576,8 @@ mod tests {
                     let mut out = alloc::vec![0u8; 32];
                     out[31] = self.verdict_byte;
                     Ok(out)
-                }
-                AltBn128Op::G1Add | AltBn128Op::G1Mul => {
-                    Ok(alloc::vec![0u8; G1_LEN])
-                }
+                },
+                AltBn128Op::G1Add | AltBn128Op::G1Mul => Ok(alloc::vec![0u8; G1_LEN]),
             }
         }
         fn alt_bn128_compression(
@@ -630,7 +635,9 @@ mod tests {
         let a1 = [0u8; 64];
         let b1 = [0u8; 64];
         for verdict in [0x00u8, 0x02, 0x42, 0x7F, 0xFE, 0xFF] {
-            let backend = ProgrammablePairingBackend { verdict_byte: verdict };
+            let backend = ProgrammablePairingBackend {
+                verdict_byte: verdict,
+            };
             let res = verify_plonk_pairing_identity(&backend, &vk, &a1, &b1);
             assert!(
                 matches!(res, Err(OnChainError::PairingCheckFailed)),
@@ -743,7 +750,9 @@ mod tests {
     #[test]
     fn audit_gate_equivalent_to_verify_pairing() {
         for verdict in [0x00u8, 0x01, 0x42, 0xFF] {
-            let backend = ProgrammablePairingBackend { verdict_byte: verdict };
+            let backend = ProgrammablePairingBackend {
+                verdict_byte: verdict,
+            };
             let vk = dummy_vk();
             let a1 = [0u8; 64];
             let b1 = [0u8; 64];

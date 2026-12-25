@@ -65,14 +65,14 @@ pub const PROGRAM_ID: Pubkey =
 /// the 0x10..=0x1F range and are dispatched separately (see [`chunked`]).
 #[repr(u8)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum InstructionTag {
+pub enum VerifyInstructionTag {
     /// Verify a single proof. Borsh payload: `VerifyProofData`.
-    VerifyProof = 0x01,
+    Proof = 0x01,
     /// Verify N proofs sharing the same VK. Borsh payload:
     /// `VerifyProofBatchData`. Amortizes the pairing check via
     /// Bowe-Gabizon aggregation when the proof system supports it
     /// (Groth16); falls back to looped single-verify otherwise.
-    VerifyProofBatch = 0x02,
+    ProofBatch = 0x02,
     /// **Session 116** — verify a compressed proof.
     ///
     /// Borsh payload: `VerifyCompressedProofData`. The VK and proof
@@ -89,7 +89,7 @@ pub enum InstructionTag {
     /// - FRI-STARK: returns `OnChainError::UnsupportedOperation`
     ///   (no BN254 curve points; alt_bn128 compression is N/A).
     /// - Risc0Stark: returns `UnimplementedProofSystem`.
-    VerifyCompressedProof = 0x03,
+    CompressedProof = 0x03,
 }
 
 /// Decoded `VerifyProof` payload.
@@ -168,9 +168,9 @@ pub fn process_instruction(
         .split_first()
         .ok_or(ProgramError::InvalidInstructionData)?;
     match *tag {
-        x if x == InstructionTag::VerifyProof as u8 => handle_verify_proof(rest),
-        x if x == InstructionTag::VerifyProofBatch as u8 => handle_verify_proof_batch(rest),
-        x if x == InstructionTag::VerifyCompressedProof as u8 => {
+        x if x == VerifyInstructionTag::Proof as u8 => handle_verify_proof(rest),
+        x if x == VerifyInstructionTag::ProofBatch as u8 => handle_verify_proof_batch(rest),
+        x if x == VerifyInstructionTag::CompressedProof as u8 => {
             handle_verify_compressed_proof(rest)
         },
         // Chunked-upload instructions: 0x10..=0x1F is reserved for this group.
@@ -230,11 +230,9 @@ fn handle_verify_compressed_proof(data: &[u8]) -> ProgramResult {
                 Groth16VerifyingKey::from_compressed_bytes(&backend, &payload.compressed_vk)
                     .map_err(ProgramError::from)?;
             let vk = vk_struct.to_bytes();
-            let proof = Groth16Proof::decompress_to_canonical_bytes(
-                &backend,
-                &payload.compressed_proof,
-            )
-            .map_err(ProgramError::from)?;
+            let proof =
+                Groth16Proof::decompress_to_canonical_bytes(&backend, &payload.compressed_proof)
+                    .map_err(ProgramError::from)?;
             (vk, proof)
         },
         ProofSystemId::PlonkKzgBn254 => {
@@ -253,11 +251,9 @@ fn handle_verify_compressed_proof(data: &[u8]) -> ProgramResult {
             let vk =
                 HyperPlonkVerifyingKey::from_compressed_bytes(&backend, &payload.compressed_vk)
                     .map_err(ProgramError::from)?;
-            let proof = HyperPlonkProof::decompress_to_canonical_bytes(
-                &backend,
-                &payload.compressed_proof,
-            )
-            .map_err(ProgramError::from)?;
+            let proof =
+                HyperPlonkProof::decompress_to_canonical_bytes(&backend, &payload.compressed_proof)
+                    .map_err(ProgramError::from)?;
             (vk, proof)
         },
         ProofSystemId::Halo2KzgBn254 => {
@@ -266,11 +262,9 @@ fn handle_verify_compressed_proof(data: &[u8]) -> ProgramResult {
                 Halo2KzgVerifyingKey::from_compressed_bytes(&backend, &payload.compressed_vk)
                     .map_err(ProgramError::from)?;
             let vk = vk_struct.to_bytes();
-            let proof = Halo2KzgProof::decompress_to_canonical_bytes(
-                &backend,
-                &payload.compressed_proof,
-            )
-            .map_err(ProgramError::from)?;
+            let proof =
+                Halo2KzgProof::decompress_to_canonical_bytes(&backend, &payload.compressed_proof)
+                    .map_err(ProgramError::from)?;
             (vk, proof)
         },
         ProofSystemId::NovaFolding | ProofSystemId::ProtoStarFolding => {
@@ -409,7 +403,7 @@ pub(crate) fn dispatch_verify_batch(
 //     the batched payload, with the additional `proofs` and
 //     `public_inputs` Vec<Vec<u8>> pair length-equality invariant
 //     exercised via random shapes.
-//   - `InstructionTag` byte values — fixed at 0x01 and 0x02; pinned
+//   - `VerifyInstructionTag` byte values — fixed at 0x01 and 0x02; pinned
 //     so a future enum reordering doesn't silently break clients
 //     that rely on the discriminator.
 //   - `process_instruction` dispatch routing — for any random
@@ -428,7 +422,8 @@ pub(crate) fn dispatch_verify_batch(
 #[cfg(test)]
 mod proptest_coverage {
     use super::{
-        process_instruction, InstructionTag, VerifyProofBatchData, VerifyProofData, PROGRAM_ID,
+        process_instruction, VerifyInstructionTag, VerifyProofBatchData, VerifyProofData,
+        PROGRAM_ID,
     };
     use borsh::{to_vec, BorshDeserialize};
     use proptest::prelude::*;
@@ -499,7 +494,7 @@ mod proptest_coverage {
             prop_assert_eq!(decoded.public_inputs, public_inputs);
         }
 
-        /// `InstructionTag` discriminants are pinned at the
+        /// `VerifyInstructionTag` discriminants are pinned at the
         /// declared values. A future re-ordering of the enum
         /// variants would silently shift the byte mapping and
         /// break every deployed client that hard-codes 0x01 / 0x02 / 0x03.
@@ -509,10 +504,10 @@ mod proptest_coverage {
             // the constant identities under its harness so any future
             // value change surfaces in the proptest report rather than
             // hiding inside a `const` test.
-            prop_assert_eq!(InstructionTag::VerifyProof as u8, 0x01);
-            prop_assert_eq!(InstructionTag::VerifyProofBatch as u8, 0x02);
+            prop_assert_eq!(VerifyInstructionTag::Proof as u8, 0x01);
+            prop_assert_eq!(VerifyInstructionTag::ProofBatch as u8, 0x02);
             // Session 116 — pin the new compressed-verify discriminant.
-            prop_assert_eq!(InstructionTag::VerifyCompressedProof as u8, 0x03);
+            prop_assert_eq!(VerifyInstructionTag::CompressedProof as u8, 0x03);
         }
 
         /// `process_instruction` rejects a wrong program id with

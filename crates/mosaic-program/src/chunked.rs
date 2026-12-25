@@ -3,11 +3,11 @@
 //! Implementation of the contract specified in
 //! [`docs/design/0001-chunked-upload-handlers.md`][design]. Five handlers:
 //!
-//! - [`initialize_session`] (tag `0x10`)
-//! - [`append_chunk`]       (tag `0x11`)
-//! - [`commit_and_verify`]  (tag `0x12`)
-//! - [`cancel_session`]     (tag `0x13`)
-//! - [`cancel_expired_session`] (tag `0x14`)
+//! - `initialize_session` (tag `0x10`)
+//! - `append_chunk`       (tag `0x11`)
+//! - `commit_and_verify`  (tag `0x12`)
+//! - `cancel_session`     (tag `0x13`)
+//! - `cancel_expired_session` (tag `0x14`)
 //!
 //! [design]: https://github.com/wienerlabs/mosaic/blob/main/docs/design/0001-chunked-upload-handlers.md
 
@@ -47,9 +47,7 @@ pub fn dispatch(
         ChunkedInstructionTag::CancelExpiredSession => {
             cancel_expired_session(program_id, accounts, rest)
         },
-        ChunkedInstructionTag::BeginStarkVerify => {
-            begin_stark_verify(program_id, accounts, rest)
-        },
+        ChunkedInstructionTag::BeginStarkVerify => begin_stark_verify(program_id, accounts, rest),
         ChunkedInstructionTag::StarkVerifyStep => stark_verify_step(program_id, accounts, rest),
     }
 }
@@ -404,7 +402,9 @@ fn begin_stark_verify(
     }
 
     if !session.finalized {
-        session.finalize(expected_hash).map_err(ProgramError::from)?;
+        session
+            .finalize(expected_hash)
+            .map_err(ProgramError::from)?;
         write_session(session_pda, &session)?;
     }
 
@@ -492,7 +492,9 @@ fn stark_verify_step(
     drop(vk_data);
     match r {
         Ok(()) => {
-            session.stark_verify_advance(end).map_err(ProgramError::from)?;
+            session
+                .stark_verify_advance(end)
+                .map_err(ProgramError::from)?;
             if session.stark_verify_complete() {
                 msg!("mosaic: stark verify complete, closing session");
                 close_session(session_pda, payer)?;

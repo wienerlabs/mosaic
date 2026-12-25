@@ -30,7 +30,7 @@ default-members = [
 [workspace.package]
 version = "0.9.16-multi-system-demo"
 edition = "2021"
-rust-version = "1.85.0"
+rust-version = "1.86.0"
 license = "Apache-2.0 OR MIT"
 authors = ["Wiener Labs <hello@wienerlabs.com>"]
 homepage = "https://github.com/wienerlabs/mosaic"
@@ -107,6 +107,7 @@ honggfuzz = "0.5.56"
 
 # SDK
 solana-sdk = "2.1.0"
+solana-sdk-ids = "2.2.1"
 solana-client = "2.1.0"
 solana-program-test = "2.1.0"
 anyhow = "1.0.89"
@@ -130,8 +131,8 @@ correctness = { level = "deny", priority = -2 }
 suspicious  = { level = "deny", priority = -2 }
 #
 # Layer 2 — pedantic + nursery + cargo: kept at `warn` so they're visible
-# in clippy output and audit firms can audit suppressions. CI demotes these
-# back via `-W clippy::pedantic -W clippy::nursery -W clippy::cargo` so they
+# in clippy output and audit firms can audit suppressions. CI holds these at
+# warn via `--force-warn clippy::pedantic` (same for nursery and cargo) so they
 # don't fail the build, but they remain visible in the log and any new
 # noise stands out at PR review time.
 pedantic = { level = "warn", priority = -1 }

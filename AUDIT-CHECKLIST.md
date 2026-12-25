@@ -19,7 +19,7 @@ threat model see [`SECURITY.md`](SECURITY.md) and
 |---|---|
 | Languages | Rust (workspace), no_std-compatible library crates, stdlib-only test infra |
 | Targets | x86_64-unknown-linux-gnu (host), sbf-solana-solana (on-chain) |
-| MSRV | 1.85.0 |
+| MSRV | 1.86.0 |
 | Lib tests | 712 |
 | Fuzz harnesses | 37 (`libfuzzer-sys`) |
 | Criterion benches | 14 |
@@ -498,8 +498,7 @@ cargo bench -p mosaic-bench --bench audit_gates_host
 cargo test -p tests-differential
 
 # 7. (Optional) Fuzz any harness for 5 minutes.
-cd crates/mosaic-fuzz
-cargo +nightly fuzz run fuzz_groth16_proof_bytes -- -max_total_time=300
+cargo +nightly fuzz run --fuzz-dir crates/mosaic-fuzz fuzz_groth16_proof_bytes -- -max_total_time=300
 ```
 
 ---

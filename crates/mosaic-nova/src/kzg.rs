@@ -29,6 +29,7 @@ use crate::canonical::{
     sizes::{FR_LEN, G1_LEN},
     NovaFoldingProof, NovaFoldingVerifyingKey,
 };
+use alloc::vec::Vec;
 use ark_bn254::Fr;
 use mosaic_core::{syscall::SyscallBackend, OnChainError};
 use mosaic_zk_primitives::{
@@ -189,7 +190,7 @@ pub fn verify_spartan_batched_opening<B: SyscallBackend + ?Sized>(
     // centralization argument wins for an external auditor reading
     // the same y_batched pattern across HyperPlonk, Halo2 (×2 sites),
     // and now Nova.
-    let evals: alloc::vec::Vec<Fr> = alloc::vec![a_eval, b_eval, c_eval, e_eval, w_eval];
+    let evals: Vec<Fr> = alloc::vec![a_eval, b_eval, c_eval, e_eval, w_eval];
     let y_batched = mosaic_zk_primitives::field::fr_inner_product(&v_powers, &evals)?;
 
     // Session-35: consolidated LHS construction.
@@ -221,18 +222,18 @@ mod tests {
             n_public: 0,
             n_constraints: 100,
             x2_g2: g2_generator_bytes(),
-            a_comm: [0; sizes::G1_LEN],
-            b_comm: [0; sizes::G1_LEN],
-            c_comm: [0; sizes::G1_LEN],
+            a_comm: [0; G1_LEN],
+            b_comm: [0; G1_LEN],
+            c_comm: [0; G1_LEN],
             cs_digest: [0; 32],
         }
     }
 
-    fn minimal_proof_bytes() -> alloc::vec::Vec<u8> {
+    fn minimal_proof_bytes() -> Vec<u8> {
         let total = sizes::FIXED_HEADER_LEN
             + sizes::FIXED_COMMITS_LEN
             + sizes::SCALAR_LEN
-            + 4 * sizes::G1_LEN // session-15-nova base commits
+            + 4 * G1_LEN // session-15-nova base commits
             + sizes::HADAMARD_EVALS_LEN
             + sizes::W_EVAL_LEN
             + sizes::OPENING_LEN;
@@ -290,11 +291,11 @@ mod tests {
 
         let g1_gen = g1_generator_bytes();
         // W commit offset: FIXED + G1 (E comes first) → 16 + 64 = 80.
-        let w_off = sizes::FIXED_HEADER_LEN + sizes::G1_LEN;
-        proof_buf[w_off..w_off + sizes::G1_LEN].copy_from_slice(&g1_gen);
+        let w_off = sizes::FIXED_HEADER_LEN + G1_LEN;
+        proof_buf[w_off..w_off + G1_LEN].copy_from_slice(&g1_gen);
         // W_xi at proof.len() - 2·G1.
-        let w_xi_off = proof_buf.len() - 2 * sizes::G1_LEN;
-        proof_buf[w_xi_off..w_xi_off + sizes::G1_LEN].copy_from_slice(&g1_gen);
+        let w_xi_off = proof_buf.len() - 2 * G1_LEN;
+        proof_buf[w_xi_off..w_xi_off + G1_LEN].copy_from_slice(&g1_gen);
         // No public_inputs → y = 0; W = G1; ξ·W_ξ = 2·G1.
         // A1 = G1 - 0 + 2·G1 = 3·G1. Pair1 = e(3G1, G2). Pair2 = e(-G1, G2).
         // Product = e(2G1, G2) ≠ 1 → fails.

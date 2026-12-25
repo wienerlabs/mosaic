@@ -488,10 +488,8 @@ mod tests {
         /// dispatches on the code.
         #[test]
         fn proptest_discriminant_codes_pairwise_distinct(_seed in any::<u8>()) {
-            for i in 0..ALL_VARIANTS.len() {
-                for j in (i + 1)..ALL_VARIANTS.len() {
-                    let (a, ca, _) = ALL_VARIANTS[i];
-                    let (b, cb, _) = ALL_VARIANTS[j];
+            for (i, (a, ca, _)) in ALL_VARIANTS.iter().enumerate() {
+                for (b, cb, _) in &ALL_VARIANTS[i + 1..] {
                     prop_assert_ne!(
                         ca,
                         cb,
@@ -509,10 +507,8 @@ mod tests {
         /// in the program log).
         #[test]
         fn proptest_slugs_pairwise_distinct(_seed in any::<u8>()) {
-            for i in 0..ALL_VARIANTS.len() {
-                for j in (i + 1)..ALL_VARIANTS.len() {
-                    let (a, _, sa) = ALL_VARIANTS[i];
-                    let (b, _, sb) = ALL_VARIANTS[j];
+            for (i, (a, _, sa)) in ALL_VARIANTS.iter().enumerate() {
+                for (b, _, sb) in &ALL_VARIANTS[i + 1..] {
                     prop_assert_ne!(
                         sa,
                         sb,

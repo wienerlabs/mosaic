@@ -64,7 +64,7 @@ impl<'a, B: SyscallBackend + ?Sized> PlonkKzgBn254<'a, B> {
     /// 3. Compute scalar intermediates (ξⁿ, Zh, L_1, PI, r_0, v powers).
     /// 4. Build linearization commitment D via MSM over VK + proof.
     /// 5. Build F = D + batched proof-point commitments.
-    /// 6. Build E = e·[1]_1 (batched evaluations as G1 scalar).
+    /// 6. Build `E = e·[1]_1` (batched evaluations as G1 scalar).
     /// 7. Build A1, B1 pairing inputs.
     /// 8. Single `alt_bn128_pairing` call with 2 pairs; assert result.
     pub fn verify(
@@ -109,6 +109,8 @@ impl<B: SyscallBackend + ?Sized + Send + Sync + 'static> ProofSystem for PlonkKz
 mod tests {
     use super::*;
     use crate::canonical::sizes::{FR_LEN, G1_LEN, G2_LEN, PROOF_LEN, VK_HEADER_LEN};
+    use alloc::boxed::Box;
+    use alloc::vec::Vec;
     use mosaic_core::syscall::SyscallBackend;
 
     struct KeccakMockBackend;
@@ -118,14 +120,14 @@ mod tests {
             _op: mosaic_core::syscall::AltBn128Op,
             _endianness: mosaic_core::syscall::InputEndianness,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn alt_bn128_compression(
             &self,
             _op: mosaic_core::syscall::AltBn128Compress,
             _input: &[u8],
-        ) -> Result<alloc::vec::Vec<u8>, OnChainError> {
+        ) -> Result<Vec<u8>, OnChainError> {
             Err(OnChainError::UnsupportedOperation)
         }
         fn poseidon(
@@ -151,7 +153,7 @@ mod tests {
         }
     }
 
-    fn dummy_vk_bytes(n_public: u32) -> alloc::vec::Vec<u8> {
+    fn dummy_vk_bytes(n_public: u32) -> Vec<u8> {
         PlonkVerifyingKey {
             qm_g1: [0; G1_LEN],
             ql_g1: [0; G1_LEN],
@@ -214,7 +216,7 @@ mod tests {
         let v = PlonkKzgBn254::new(&backend);
         let vk = dummy_vk_bytes(1);
         let proof = alloc::vec![0u8; PROOF_LEN];
-        let bad_pi: alloc::vec::Vec<u8> = crate::fr::BN254_FR_MODULUS_BE.to_vec();
+        let bad_pi: Vec<u8> = crate::fr::BN254_FR_MODULUS_BE.to_vec();
         let r = PlonkKzgBn254::verify(&v, &vk, &proof, &bad_pi);
         assert!(matches!(r, Err(OnChainError::PublicInputOutOfRange)));
     }
@@ -231,7 +233,7 @@ mod tests {
 
     /// Object-safety smoke test: this must compile.
     #[allow(dead_code)]
-    fn boxed(v: PlonkKzgBn254<'static, KeccakMockBackend>) -> alloc::boxed::Box<dyn ProofSystem> {
-        alloc::boxed::Box::new(v)
+    fn boxed(v: PlonkKzgBn254<'static, KeccakMockBackend>) -> Box<dyn ProofSystem> {
+        Box::new(v)
     }
 }

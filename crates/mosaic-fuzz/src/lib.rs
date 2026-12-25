@@ -174,8 +174,11 @@ pub fn split_three_slots(data: &[u8]) -> Option<(&[u8], &[u8], &[u8])> {
 /// generator placeholder keeps the fuzz path inside cryptographic
 /// territory rather than short-circuiting at the syscall layer.
 pub struct PlonkFixtures {
+    /// Canonical verifying key bytes.
     pub vk: Vec<u8>,
+    /// Canonical proof bytes.
     pub proof: Vec<u8>,
+    /// Canonical public input bytes.
     pub public_inputs: Vec<u8>,
 }
 
@@ -223,8 +226,11 @@ impl Default for PlonkFixtures {
 
 /// HyperPlonk fixture mirroring `bpf_bench::build_hyperplonk_scaffold_fixture`.
 pub struct HyperPlonkFixtures {
+    /// Canonical verifying key bytes.
     pub vk: Vec<u8>,
+    /// Canonical proof bytes.
     pub proof: Vec<u8>,
+    /// Canonical public input bytes.
     pub public_inputs: Vec<u8>,
 }
 
@@ -268,8 +274,11 @@ impl Default for HyperPlonkFixtures {
 
 /// Halo2 fixture mirroring `bpf_bench::build_halo2_scaffold_fixture`.
 pub struct Halo2Fixtures {
+    /// Canonical verifying key bytes.
     pub vk: Vec<u8>,
+    /// Canonical proof bytes.
     pub proof: Vec<u8>,
+    /// Canonical public input bytes.
     pub public_inputs: Vec<u8>,
 }
 
@@ -329,8 +338,11 @@ impl Default for Halo2Fixtures {
 
 /// Nova folding fixture mirroring `bpf_bench::build_nova_scaffold_fixture`.
 pub struct NovaFixtures {
+    /// Canonical verifying key bytes.
     pub vk: Vec<u8>,
+    /// Canonical proof bytes.
     pub proof: Vec<u8>,
+    /// Canonical public input bytes.
     pub public_inputs: Vec<u8>,
 }
 
@@ -381,8 +393,11 @@ impl Default for NovaFixtures {
 /// FRI-STARK Goldilocks fixture mirroring
 /// `bpf_bench::build_stark_scaffold_fixture`.
 pub struct StarkFixtures {
+    /// Canonical verifying key bytes.
     pub vk: Vec<u8>,
+    /// Canonical proof bytes.
     pub proof: Vec<u8>,
+    /// Canonical public input bytes.
     pub public_inputs: Vec<u8>,
 }
 

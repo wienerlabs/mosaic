@@ -45,13 +45,13 @@ use crate::canonical::{
     sizes::{FR_LEN, G1_LEN},
     HyperPlonkProof, HyperPlonkVerifyingKey,
 };
+use alloc::vec::Vec;
 use ark_bn254::Fr;
-use ark_ff::One;
 use mosaic_core::{syscall::SyscallBackend, OnChainError};
 use mosaic_zk_primitives::{
     field::{fr_from_canonical_bytes, fr_to_canonical_bytes},
     g1_consts::g2_generator_bytes,
-    msm::{compute_kzg_opening_lhs, msm_g1, negate_g1, verify_two_pair_pairing},
+    msm::{compute_kzg_opening_lhs, negate_g1, verify_two_pair_pairing},
     transcript::Transcript,
 };
 
@@ -135,7 +135,7 @@ pub fn verify_batched_opening<B: SyscallBackend + ?Sized>(
     // shared `mosaic_zk_primitives::field::fr_inner_product`
     // primitive. The 12 final-eval Fr values are decoded once into
     // a Vec, then fed alongside `nu_powers` to the helper.
-    let evals: alloc::vec::Vec<Fr> = (0..12)
+    let evals: Vec<Fr> = (0..12)
         .map(|i| {
             let start = i * FR_LEN;
             let end = start + FR_LEN;
@@ -208,7 +208,7 @@ mod tests {
         }
     }
 
-    fn zero_proof_bytes(rounds: u32) -> alloc::vec::Vec<u8> {
+    fn zero_proof_bytes(rounds: u32) -> Vec<u8> {
         let polys_len = (rounds as usize) * SUMCHECK_POLY_LEN;
         let total = FIXED_HEADER_LEN + polys_len + 12 * FR_LEN + G1_LEN;
         let mut buf = alloc::vec![0u8; total];

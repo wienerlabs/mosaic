@@ -213,7 +213,7 @@ pub mod solana {
                     alt_bn128_g2_decompress(arr)
                         .map(|out| out.to_vec())
                         .map_err(|_| OnChainError::AltBn128CompressionSyscallFailed)
-                }
+                },
             }
         }
 
@@ -441,7 +441,7 @@ pub mod host {
                     alt_bn128_g2_decompress(arr)
                         .map(|out| out.to_vec())
                         .map_err(|_| OnChainError::AltBn128CompressionSyscallFailed)
-                }
+                },
             }
         }
 
@@ -607,11 +607,7 @@ pub mod host {
             let compressed = backend
                 .alt_bn128_compression(AltBn128Compress::G1Compress, &g1)
                 .expect("G1 compress");
-            assert_eq!(
-                compressed.len(),
-                32,
-                "G1 compressed point must be 32 bytes"
-            );
+            assert_eq!(compressed.len(), 32, "G1 compressed point must be 32 bytes");
             let decompressed = backend
                 .alt_bn128_compression(AltBn128Compress::G1Decompress, &compressed)
                 .expect("G1 decompress");

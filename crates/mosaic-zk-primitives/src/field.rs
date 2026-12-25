@@ -221,7 +221,7 @@ pub fn lagrange_basis_at(xi: &Fr, i: u64, n: u64, omega: &Fr) -> Result<Fr, OnCh
 ///
 /// `public_inputs` is a slice of canonical big-endian 32-byte Fr values;
 /// each must be `< r` (caller's
-/// [`crate::challenges::RoundChallenges::derive`] already validates
+/// `mosaic_plonk::challenges::RoundChallenges::derive` already validates
 /// this).
 ///
 /// # Errors
@@ -571,7 +571,10 @@ mod tests {
     #[test]
     fn root_of_unity_2k_matches_test_oracle() {
         for k in 1..=20u32 {
-            assert_eq!(root_of_unity_2k(k).unwrap(), find_primitive_nth_root(1 << k));
+            assert_eq!(
+                root_of_unity_2k(k).unwrap(),
+                find_primitive_nth_root(1 << k)
+            );
         }
     }
 

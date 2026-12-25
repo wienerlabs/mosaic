@@ -3,7 +3,7 @@
 //! Foundational trait hierarchy and primitives for the **Mosaic** on-chain
 //! proof verifier library on Solana. This crate is intentionally small: it
 //! defines the public abstractions that every concrete verifier crate
-//! ([`mosaic-groth16`], [`mosaic-plonk`], [`mosaic-stark`], [`mosaic-nova`])
+//! (`mosaic-groth16`, `mosaic-plonk`, `mosaic-stark`, `mosaic-nova`)
 //! implements, and the syscall-surface abstraction that lets host-side tests
 //! and on-chain programs share verification code unmodified.
 //!

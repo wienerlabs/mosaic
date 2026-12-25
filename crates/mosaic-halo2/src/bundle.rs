@@ -223,8 +223,7 @@ impl EvaluationBundle {
         let effective_n_lookups = if n_lookups == 0 { 1 } else { n_lookups };
         let effective_n_lookups_us = effective_n_lookups as usize;
 
-        let lookup_section_size =
-            idx::fixed_slots_for_lookups(arity, effective_n_lookups);
+        let lookup_section_size = idx::fixed_slots_for_lookups(arity, effective_n_lookups);
         let expected_evals = lookup_section_size + n_quotient;
         if proof.n_evals as usize != expected_evals {
             return Err(OnChainError::ProofLengthMismatch);
@@ -279,9 +278,7 @@ impl EvaluationBundle {
             }
             let m_eval = fr_at(section_base + 2 * arity_us)?;
             multi_lookups.push(MultiColumnLookupEvals::try_new(
-                input_cols,
-                table_cols,
-                m_eval,
+                input_cols, table_cols, m_eval,
             )?);
         }
 
@@ -376,7 +373,7 @@ mod tests {
     #[test]
     fn decodes_typical_bundle() {
         let mut r = StdRng::seed_from_u64(1);
-        let mut evals = alloc::vec::Vec::with_capacity(19);
+        let mut evals = Vec::with_capacity(19);
         for _ in 0..19 {
             evals.push(Fr::rand(&mut r));
         }

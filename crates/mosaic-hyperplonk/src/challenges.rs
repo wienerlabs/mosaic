@@ -101,7 +101,7 @@ pub fn derive_challenges<'b, B: SyscallBackend + ?Sized>(
     proof: &HyperPlonkProof<'_>,
 ) -> Result<(PreSumcheckChallenges, Transcript<'b, B>), OnChainError> {
     // Public-input byte buffer must be a whole number of Fr elements.
-    if !public_inputs_bytes.len().is_multiple_of(32) {
+    if public_inputs_bytes.len() % 32 != 0 {
         return Err(OnChainError::ProofLengthMismatch);
     }
     let declared_pi = public_inputs_bytes.len() / 32;
@@ -159,6 +159,7 @@ mod tests {
     use crate::canonical::sizes::{FIXED_HEADER_LEN, FR_LEN, G1_LEN, SUMCHECK_POLY_LEN};
     use crate::canonical::HyperPlonkVerifyingKey;
     use alloc::vec;
+    use alloc::vec::Vec;
     use mosaic_core::syscall::host::HostBackend;
     use mosaic_zk_primitives::field::fr_to_canonical_bytes;
 
@@ -181,7 +182,7 @@ mod tests {
         }
     }
 
-    fn sample_proof_buf(rounds: u32) -> alloc::vec::Vec<u8> {
+    fn sample_proof_buf(rounds: u32) -> Vec<u8> {
         let polys_len = (rounds as usize) * SUMCHECK_POLY_LEN;
         let total = FIXED_HEADER_LEN + polys_len + 12 * FR_LEN + G1_LEN;
         let mut buf = vec![0u8; total];
@@ -275,7 +276,7 @@ mod tests {
         // Two Fr elements when only one is declared.
         let pi_a = fr_to_canonical_bytes(&Fr::from(1u64));
         let pi_b = fr_to_canonical_bytes(&Fr::from(2u64));
-        let mut pi_both = alloc::vec::Vec::new();
+        let mut pi_both = Vec::new();
         pi_both.extend_from_slice(&pi_a);
         pi_both.extend_from_slice(&pi_b);
 
@@ -330,7 +331,7 @@ mod tests {
     // ───────────────────────────────────────────────────────────────────
     use proptest::prelude::*;
 
-    fn random_proof_buf(rounds: u32, payload_seed: &[u8]) -> alloc::vec::Vec<u8> {
+    fn random_proof_buf(rounds: u32, payload_seed: &[u8]) -> Vec<u8> {
         let mut buf = sample_proof_buf(rounds);
         // XOR the seed into the post-fixed-header / pre-tail region so
         // we randomize only the dynamic sumcheck-poly window. The

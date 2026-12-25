@@ -77,11 +77,11 @@ mod pubkey_base58 {
     use solana_sdk::pubkey::Pubkey;
     use std::str::FromStr;
 
-    pub fn serialize<S: Serializer>(p: &Pubkey, s: S) -> Result<S::Ok, S::Error> {
+    pub(super) fn serialize<S: Serializer>(p: &Pubkey, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&p.to_string())
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Pubkey, D::Error> {
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Pubkey, D::Error> {
         let s = String::deserialize(d)?;
         Pubkey::from_str(&s).map_err(D::Error::custom)
     }
@@ -91,11 +91,11 @@ mod duration_seconds {
     use serde::{Deserialize, Deserializer, Serializer};
     use std::time::Duration;
 
-    pub fn serialize<S: Serializer>(d: &Duration, s: S) -> Result<S::Ok, S::Error> {
+    pub(super) fn serialize<S: Serializer>(d: &Duration, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_u64(d.as_secs())
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Duration, D::Error> {
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Duration, D::Error> {
         let secs = u64::deserialize(d)?;
         Ok(Duration::from_secs(secs))
     }
@@ -157,7 +157,10 @@ mod tests {
     #[test]
     fn load_reads_real_file() {
         let dir = std::env::temp_dir();
-        let path = dir.join(format!("mosaic-soak-config-test-{}.json", std::process::id()));
+        let path = dir.join(format!(
+            "mosaic-soak-config-test-{}.json",
+            std::process::id()
+        ));
         std::fs::write(&path, SAMPLE_JSON).unwrap();
         let cfg = SoakConfig::load(&path).expect("load from disk");
         assert_eq!(cfg.duration, Duration::from_secs(86_400));

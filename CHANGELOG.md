@@ -299,6 +299,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contract so the service can be commissioned separately from the
   verifier-library audit.
 
+### Changed since v0.9.16-multi-system-demo
+
+- MSRV raised from 1.85.0 to 1.86.0, because the locked `icu_*` 2.2.0
+  crates need it. The `msrv` CI job now runs that toolchain;
+  `rust-toolchain.toml` used to override it with 1.87.0.
+- `mosaic-program`: `InstructionTag` is now `VerifyInstructionTag`, with
+  the variants `Proof`, `ProofBatch` and `CompressedProof`. The wire
+  bytes (0x01, 0x02, 0x03) are unchanged.
+- `mosaic-halo2`: `combined_expr`, `combined_expr_multi_column` and
+  `combined_expr_multi_lookup` take one `&Halo2Challenges` instead of
+  five `&Fr` arguments.
+- `mosaic-stark`: `Goldilocks::to_bytes_le` takes `self` by value, and
+  `query_response_iter` names its item type `QueryResponse`.
+- CI installs Solana v3.0.14, because v3.0.15 does not exist. Clippy
+  reports the pedantic, nursery and cargo groups as warnings, as
+  `docs/lint-policy.md` describes.
+- Compute unit numbers in `README.md` and `docs/compute-unit-budget.md`
+  now come from the `bench` workflow, measured on 2026-12-23.
+
+### Fixed since v0.9.16-multi-system-demo
+
+- `mosaic-zk-primitives`: `negate_g1` no longer panics in builds with
+  debug assertions when a proof contains a y coordinate above the BN254
+  base field modulus. The harness `fuzz_groth16_proof_bytes` found it.
+  Release and SBF builds never contained that assertion, so this fix does
+  not change the on-chain program.
+
 ### Planned beyond v0.9.16-multi-system-demo
 
 - Fixture-driven differential testing for the three remaining Phase-3

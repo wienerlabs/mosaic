@@ -158,11 +158,11 @@ mod tests {
     // ───────────────────────────────────────────────────────────────────
     use proptest::prelude::*;
 
-    /// Produce a 32-byte BE buffer whose value is < r. The simplest
-    /// recipe: zero the high byte (BN254 r's high byte is 0x30, so any
-    /// value with high byte ≤ 0x2F is automatically < r — and the
-    /// proof carries through to the assertion below).
     prop_compose! {
+        /// Produce a 32-byte BE buffer whose value is < r. The simplest
+        /// recipe: zero the high byte (BN254 r's high byte is 0x30, so any
+        /// value with high byte ≤ 0x2F is automatically < r — and the
+        /// proof carries through to the assertion below).
         fn arb_fr_in_range()(
             rest in proptest::collection::vec(any::<u8>(), 31..=31),
         ) -> [u8; 32] {

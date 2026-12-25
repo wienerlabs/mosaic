@@ -38,12 +38,12 @@
 
 use anyhow::{Context, Result};
 use borsh::BorshSerialize;
+use mosaic_chunked::{
+    ProofUploadSession, CHUNK_SIZE, DOMAIN_TAG, MAX_PROOF_LEN, SESSION_SEED_PREFIX,
+};
 use mosaic_core::{
     proof_system::{ProofSystem, ProofSystemId},
     syscall::host::HostBackend,
-};
-use mosaic_chunked::{
-    ProofUploadSession, CHUNK_SIZE, DOMAIN_TAG, MAX_PROOF_LEN, SESSION_SEED_PREFIX,
 };
 use mosaic_groth16::Groth16Verifier;
 use solana_sdk::{
@@ -146,7 +146,7 @@ pub fn build_verify_proof_ix(req: &VerifyRequest) -> Result<Instruction> {
     let mut data = Vec::with_capacity(
         1 + payload.vk.len() + payload.proof.len() + payload.public_inputs.len() + 16,
     );
-    data.push(0x01); // InstructionTag::VerifyProof
+    data.push(0x01); // VerifyInstructionTag::Proof
     payload
         .serialize(&mut data)
         .context("borsh-serialize VerifyProofData")?;
@@ -172,7 +172,7 @@ pub fn build_verify_proof_ix(req: &VerifyRequest) -> Result<Instruction> {
 ///   [`anyhow::Error`] (usually a [`mosaic_core::OnChainError`]).
 /// - `"preflight not enabled for {slug}; add feature '{name}'"` when
 ///   the requested proof system's feature is disabled.
-/// - `"unimplemented proof system"` for [`ProofSystemId::Risc0`] and
+/// - `"unimplemented proof system"` for [`ProofSystemId::Risc0Stark`] and
 ///   other variants without in-tree verifier crates.
 pub fn preflight(req: &VerifyRequest) -> Result<()> {
     let backend = HostBackend::new();
@@ -544,11 +544,29 @@ mod tests {
     #[test]
     fn chunked_stark_plan_step_count_is_ceil() {
         // 4 queries, batch 2 → 2 steps.
-        assert_eq!(build_chunked_stark_plan(&stark_req(100, 4, 2)).unwrap().steps.len(), 2);
+        assert_eq!(
+            build_chunked_stark_plan(&stark_req(100, 4, 2))
+                .unwrap()
+                .steps
+                .len(),
+            2
+        );
         // 5 queries, batch 2 → 3 steps (ceil).
-        assert_eq!(build_chunked_stark_plan(&stark_req(100, 5, 2)).unwrap().steps.len(), 3);
+        assert_eq!(
+            build_chunked_stark_plan(&stark_req(100, 5, 2))
+                .unwrap()
+                .steps
+                .len(),
+            3
+        );
         // 1 query, batch 8 → 1 step.
-        assert_eq!(build_chunked_stark_plan(&stark_req(100, 1, 8)).unwrap().steps.len(), 1);
+        assert_eq!(
+            build_chunked_stark_plan(&stark_req(100, 1, 8))
+                .unwrap()
+                .steps
+                .len(),
+            1
+        );
         // each step carries the batch size as the trailing u16.
         let plan = build_chunked_stark_plan(&stark_req(100, 5, 2)).unwrap();
         let d = &plan.steps[0].data;

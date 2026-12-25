@@ -374,6 +374,7 @@ mod tests {
     use super::*;
     use crate::canonical::sizes::FIXED_HEADER_LEN;
     use alloc::vec;
+    use alloc::vec::Vec;
     use mosaic_core::syscall::host::HostBackend;
     use mosaic_zk_primitives::g1_consts::g1_generator_bytes;
 
@@ -390,7 +391,7 @@ mod tests {
         }
     }
 
-    fn minimal_proof_bytes() -> alloc::vec::Vec<u8> {
+    fn minimal_proof_bytes() -> Vec<u8> {
         // 1 advice, 0 lookups, 1 quotient, 1 eval.
         let n_advice: u32 = 1;
         let n_lookups: u32 = 0;
@@ -427,7 +428,7 @@ mod tests {
     /// Build a minimal proof with 10 Fr evaluations (enough to cover
     /// `idx::Z` and `idx::Z_NEXT`) so `verify_two_point_opening_scaffold`
     /// can parse its bundle.
-    fn two_point_proof_bytes() -> alloc::vec::Vec<u8> {
+    fn two_point_proof_bytes() -> Vec<u8> {
         let n_advice: u32 = 1;
         let n_lookups: u32 = 0;
         let n_quotient: u32 = 1;
@@ -467,7 +468,7 @@ mod tests {
         // Set z_next evaluation = 1 (last byte of its Fr slot).
         // Evaluations start at FIXED + n_advice·G1 + n_lookups·G1 +
         //   perm_z_G1 + n_quotient·G1 = 16 + 64 + 0 + 64 + 64 = 208.
-        let eval_base = FIXED_HEADER_LEN + 1 * G1_LEN + 0 * G1_LEN + G1_LEN + 1 * G1_LEN;
+        let eval_base = FIXED_HEADER_LEN + 3 * G1_LEN;
         let z_next_off = eval_base + idx::Z_NEXT * FR_LEN;
         proof_buf[z_next_off + FR_LEN - 1] = 1;
 

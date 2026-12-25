@@ -3237,6 +3237,7 @@ dependencies = [
  "solana-program",
  "solana-program-test",
  "solana-sdk",
+ "solana-sdk-ids",
  "tokio",
 ]
 
